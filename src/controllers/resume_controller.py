@@ -12,7 +12,7 @@ bp = Blueprint("resumes", __name__)
 class ResumeController(BaseController, MethodView):
     def get(self):
         self.requireRole(["Student"])
-        return self.render("student/resumes.html", {
+        return self.render("profile/resumes.html", {
             "resumes": Resume.list_for_student(int(session["user_id"])),
             "limit": 5,
         })

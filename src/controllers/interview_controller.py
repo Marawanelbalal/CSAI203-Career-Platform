@@ -12,7 +12,7 @@ bp = Blueprint("student_interviews", __name__)
 class InterviewListController(BaseController, MethodView):
     def get(self):
         self.requireRole(["Student"])
-        return self.render("student/interviews.html", {
+        return self.render("interview/invitation.html", {
             "interviews": Interview.upcoming_for_student(int(session["user_id"]))
         })
 

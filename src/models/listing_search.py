@@ -5,7 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from src.models.database import Database
+from flask import current_app
+
 from src.models.time_utils import format_cairo
 
 PAGE_SIZE = 10
@@ -44,8 +45,8 @@ class ListingSearch:
             params.append(deadline)
         where = " AND ".join(clauses)
         order = "datetime(l.deadline) ASC, l.id DESC" if sort == "deadline" else "datetime(l.created_at) DESC, l.id DESC"
-        db = Database.getInstance()
-        with db.transaction() as connection:
+        db = current_app.extensions["database"]
+        with db.connection() as connection:
             total = connection.execute(
                 f"SELECT COUNT(*) FROM listings l JOIN companies c ON c.id = l.company_id WHERE {where}", params
             ).fetchone()[0]
@@ -64,8 +65,8 @@ class ListingSearch:
 
     @staticmethod
     def get_open_listing(listing_id: int) -> dict[str, Any] | None:
-        db = Database.getInstance()
-        with db.transaction() as connection:
+        db = current_app.extensions["database"]
+        with db.connection() as connection:
             row = connection.execute(
                 "SELECT l.*, c.name AS company_name FROM listings l JOIN companies c ON c.id = l.company_id "
                 "WHERE l.id = ? AND l.state = 'Open' AND l.removed = 0 AND datetime(l.deadline) >= datetime('now')",

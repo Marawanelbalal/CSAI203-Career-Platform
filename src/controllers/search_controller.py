@@ -18,7 +18,7 @@ class SearchController(BaseController, MethodView):
             request.args.get("q", "", type=str), filters,
             request.args.get("page", 1, type=int), request.args.get("sort", "newest", type=str),
         )
-        return self.render("student/search.html", {
+        return self.render("search/search.html", {
             "result": result, "filters": filters,
             "query": request.args.get("q", "", type=str),
             "sort": request.args.get("sort", "newest", type=str),
@@ -32,7 +32,7 @@ class ListingDetailController(BaseController, MethodView):
         if listing is None:
             from flask import abort
             abort(404)
-        return self.render("student/listing_detail.html", {"listing": listing})
+        return self.render("search/listing.html", {"listing": listing})
 
 
 bp.add_url_rule("/listings", view_func=SearchController.as_view("search"), methods=["GET"])

@@ -18,7 +18,7 @@ class ApplyController(BaseController, MethodView):
         if listing is None:
             from flask import abort
             abort(404)
-        return self.render("student/apply.html", {
+        return self.render("application/apply.html", {
             "listing": listing,
             "resumes": Resume.list_for_student(int(session["user_id"])),
         })
@@ -41,7 +41,7 @@ class ApplyController(BaseController, MethodView):
 class ApplicationListController(BaseController, MethodView):
     def get(self):
         self.requireRole(["Student"])
-        return self.render("student/applications.html", {
+        return self.render("application/applications.html", {
             "applications": Application.for_student(int(session["user_id"]))
         })
 
@@ -54,7 +54,7 @@ class ApplicationHistoryController(BaseController, MethodView):
         except ApplicationError:
             from flask import abort
             abort(404)
-        return self.render("student/application_history.html", {
+        return self.render("application/history.html", {
             "application_id": application_id, "history": entries,
         })
 

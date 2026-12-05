@@ -1,1 +1,9 @@
-# invitation.html: to be done by Rabie Alsayed
+{% extends "base.html" %}
+{% block title %}Interview invitations{% endblock %}
+{% block content %}
+<main class="container"><h1>Interview invitations</h1>
+{% if interviews %}<section class="listing-grid">{% for interview in interviews %}<article class="card"><h2>{{ interview.title }} · {{ interview.company_name }}</h2>
+<p><time datetime="{{ interview.start_at }}">{{ interview.start_at_display }}</time> · {{ interview.duration_minutes }} minutes</p><p>{{ interview.mode }} · {{ interview.location_or_url }}</p><p>Response: {{ interview.state }}</p>
+{% if interview.state not in ['Accepted','Declined','Canceled'] %}<form method="post" action="{{ url_for('student_interviews.respond', interview_id=interview.id) }}"><label for="response-{{ interview.id }}">Your response</label><select id="response-{{ interview.id }}" name="response"><option value="Accepted">Accept</option><option value="Declined">Decline</option><option value="Reschedule requested">Request reschedule</option></select><label for="comment-{{ interview.id }}">Comment (required for reschedule)</label><textarea id="comment-{{ interview.id }}" name="comment" rows="3"></textarea><button type="submit">Send response</button></form>{% endif %}</article>{% endfor %}</section>
+{% else %}<p class="empty-state">You have no interview invitations.</p>{% endif %}</main>
+{% endblock %}
