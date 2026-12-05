@@ -1,1 +1,24 @@
-# dashboard.html: to be done by Marawan Abdulrahim
+{% extends 'auth/layout.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block main_class %}dashboard{% endblock %}
+{% block content %}
+<p class="account-type">{{ user.role }} dashboard</p>
+<h1>Welcome, {{ user.full_name }}</h1>
+{% if user.role == 'Student' %}
+<section class="portal-panel dashboard-panel">
+  <h2>Your student profile</h2>
+  <p>Add your education, skills, and contact details so your profile is ready for applications.</p>
+  <a class="button" href="{{ url_for('profile.edit') }}">Edit your student profile <span aria-hidden="true">→</span></a>
+</section>
+{% elif user.approval == 'Pending' %}
+<section class="portal-panel dashboard-panel pending">
+  <h2>Pending approval</h2>
+  <p>Administrators review your company and contact details before you can publish listings or review applicants.</p>
+</section>
+{% elif user.approval == 'Rejected' %}
+<section class="portal-panel dashboard-panel">
+  <h2>Recruiter approval declined</h2>
+  <p>{{ user.reason }}</p>
+</section>
+{% endif %}
+{% endblock %}

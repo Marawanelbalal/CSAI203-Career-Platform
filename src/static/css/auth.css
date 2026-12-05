@@ -1,0 +1,82 @@
+.dashboard {
+  width: min(52rem, calc(100% - 2rem));
+  margin: clamp(1.25rem, 5vw, 4rem) auto;
+  overflow-wrap: anywhere;
+}
+.access-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  min-height: calc(100svh - var(--header-height));
+  background: white;
+}
+.access-cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(1.5rem, 5vw, 5rem);
+  color: #e2edfb;
+  background-color: var(--navy);
+  background-image: linear-gradient(#060e1e70, #060e1e70), var(--campus-overlay), url("../images/zewail-city-campus.jpeg");
+  background-size: cover;
+  background-position: var(--campus-position);
+}
+.access-login {
+  --campus-overlay: linear-gradient(180deg, #0b295134 20%, #071d3ae8 82%);
+  --campus-position: 46% center;
+}
+.access-register {
+  --campus-overlay: linear-gradient(155deg, #1956b82b 18%, #10386ce8 80%);
+  --campus-position: 58% center;
+}
+.access-form {
+  align-self: center;
+  width: min(100%, 33rem);
+  margin-inline: auto;
+  padding: clamp(1.25rem, 4vw, 3rem);
+}
+.cover-description { max-width: 34ch; margin: 0; font-size: clamp(1.05rem, 1.65vw, 1.3rem); }
+.account-type { font-size: 0.875rem; font-weight: 750; }
+.cover-title {
+  max-width: 11ch;
+  margin: 0 0 0.8rem;
+  color: white;
+  font-size: clamp(2.5rem, 6.1vw, 5.5rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.05em;
+}
+.access-form > p, .dashboard-panel > p { color: var(--muted); }
+.access-form .access-footer { padding-top: 1rem; border-top: 1px solid var(--line); }
+.access-form form { display: grid; gap: 1rem; margin-block: 1.4rem; }
+.account-choices {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.account-choices legend { margin-bottom: 0.35rem; padding: 0; }
+.account-choice-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
+.account-choice-options label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius);
+  font-weight: 700;
+  cursor: pointer;
+}
+.account-choice-options input { margin: 0; accent-color: var(--blue); }
+.account-choice-options label:has(:checked) { border-color: var(--blue); background: var(--blue-tint); color: var(--navy); }
+.account-choices > .error { margin-top: 0.35rem; }
+.account-type { color: var(--blue); margin-bottom: 0.45rem; }
+.dashboard-panel { margin-top: 1.5rem; }
+.dashboard-panel > :last-child { margin-bottom: 0; }
+.pending { border-inline-start: 3px solid var(--blue); }
+
+@media (max-width: 44rem) {
+  .access-layout { grid-template-columns: minmax(0, 1fr); min-height: auto; }
+  .access-cover { min-height: 14rem; }
+  .cover-title { max-width: none; }
+}

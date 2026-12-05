@@ -1,1 +1,51 @@
-# profile.html: to be done by Marawan Abdulrahim
+{% extends 'auth/layout.html' %}
+{% block title %}Student profile{% endblock %}
+{% block main_class %}profile-page{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/profile-skills.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('auth.dashboard') }}">← Back to dashboard</a>
+<h1>Student profile</h1>
+<p class="intro">Keep your education and skills up to date before applying for opportunities.</p>
+<form method="post" class="profile-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <section class="portal-panel" aria-labelledby="details-title">
+    <h2 id="details-title">Personal and academic details</h2>
+    <div class="profile-fields">
+    {% for name, label, mode in [
+      ('full_name', 'Full name', 'text'), ('university', 'University', 'text'),
+      ('major', 'Major', 'text'), ('graduation_year', 'Expected graduation year', 'numeric'),
+      ('phone', 'Phone', 'tel'), ('gpa', 'GPA (optional, 0.00 to 4.00)', 'decimal')
+    ] %}
+      <div class="field">
+        <label for="{{ name }}">{{ label }}</label>
+        <input class="field-control" id="{{ name }}" name="{{ name }}" inputmode="{{ mode }}" value="{{ values[name] if values[name] is not none else '' }}"{% if name == 'full_name' %} required autocomplete="name"{% elif name == 'phone' %} autocomplete="tel"{% endif %}{% if errors.get(name) %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+        {% if errors.get(name) %}<p class="error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}
+      </div>
+    {% endfor %}
+    </div>
+  </section>
+  <section class="portal-panel profile-about" aria-labelledby="about-title">
+    <h2 id="about-title">About you</h2>
+    <div class="field">
+      <label for="bio">Bio</label>
+      <textarea class="field-control" id="bio" name="bio" rows="4">{{ values.bio or '' }}</textarea>
+    </div>
+    <div class="field">
+      <label for="skills">Skills</label>
+      <p class="hint" id="skills-help">Separate skills with commas, for example Python, SQL, and project planning.</p>
+      <div class="skill-input">
+        <input class="field-control" id="skills" name="skills" autocomplete="off" aria-describedby="skills-help" value="{{ values.skills or '' }}">
+        <button class="button button-secondary" type="button" id="add-skill" hidden>Add skill</button>
+      </div>
+      <ul class="skill-list" id="skill-list" aria-label="Skills added"></ul>
+      <span class="visually-hidden" id="skill-status" role="status"></span>
+    </div>
+  </section>
+  <div class="form-actions"><button class="button" type="submit">Save changes</button></div>
+</form>
+{% endblock %}

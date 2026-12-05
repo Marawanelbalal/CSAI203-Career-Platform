@@ -1,1 +1,52 @@
-# register.html: to be done by Marawan Abdulrahim
+{% extends 'auth/layout.html' %}
+{% block title %}Create an account{% endblock %}
+{% block main_class %}access-layout access-register{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/register.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+<aside class="access-cover" aria-label="About the portal">
+  <p class="cover-title">From campus to career.</p>
+  <p class="cover-description">Find your next opportunity or connect with student talent.</p>
+</aside>
+<section class="access-form" aria-labelledby="register-title">
+  <h1 id="register-title">Create an account</h1>
+  <p>Register as a student or recruiter.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <fieldset class="account-choices"{% if errors.role %} aria-describedby="role-error"{% endif %}>
+      <legend>Account type</legend>
+      <div class="account-choice-options">
+        {% for role in ('Student', 'Recruiter') %}
+        <label><input type="radio" name="role" value="{{ role }}" required{% if values.role == role %} checked{% endif %}> {{ role }}</label>
+        {% endfor %}
+      </div>
+      {% if errors.role %}<p class="error" id="role-error">{{ errors.role }}</p>{% endif %}
+    </fieldset>
+    <div class="field" id="company-field">
+      <label for="company_name">Company or affiliation (recruiters only)</label>
+      <input class="field-control" id="company_name" name="company_name" autocomplete="organization" maxlength="120" placeholder="e.g. Microsoft" value="{{ values.company_name|default('') }}" aria-describedby="company-help{% if errors.company_name %} company-error{% endif %}"{% if errors.company_name %} aria-invalid="true"{% endif %}>
+      <p class="hint" id="company-help">Enter the name only. Add more details when you complete your company profile.</p>
+      {% if errors.company_name %}<p class="error" id="company-error">{{ errors.company_name }}</p>{% endif %}
+    </div>
+    <div class="field">
+      <label for="full_name">Full name</label>
+      <input class="field-control" id="full_name" name="full_name" autocomplete="name" value="{{ values.full_name|default('') }}" required{% if errors.full_name %} aria-invalid="true" aria-describedby="name-error"{% endif %}>
+      {% if errors.full_name %}<p class="error" id="name-error">{{ errors.full_name }}</p>{% endif %}
+    </div>
+    <div class="field">
+      <label for="email">Email</label>
+      <input class="field-control" id="email" name="email" type="email" autocomplete="username" value="{{ values.email|default('') }}" required{% if errors.email %} aria-invalid="true" aria-describedby="email-error"{% endif %}>
+      {% if errors.email %}<p class="error" id="email-error">{{ errors.email }}</p>{% endif %}
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input class="field-control" id="password" name="password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="password-help{% if errors.password %} password-error{% endif %}"{% if errors.password %} aria-invalid="true"{% endif %}>
+      <p class="hint" id="password-help">Use at least eight characters with a letter and a digit.</p>
+      {% if errors.password %}<p class="error" id="password-error">{{ errors.password }}</p>{% endif %}
+    </div>
+    <button class="button" type="submit">Create account</button>
+  </form>
+  <p class="access-footer">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+</section>
+{% endblock %}

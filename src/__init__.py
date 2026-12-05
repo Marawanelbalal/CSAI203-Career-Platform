@@ -2,16 +2,35 @@ from os import environ
 from pathlib import Path
 
 import click
-from flask import Flask
+from dotenv import load_dotenv
+from flask import Flask, request
 
+from src.config import session_config
+from src.controllers.auth_controller import auth
+from src.controllers.base_controller import csrf_token, load_session
+from src.controllers.profile_controller import profile
 from src.services.database import Database
 
 
-def create_app() -> Flask:
+def create_app(config: dict | None = None) -> Flask:
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env", override=False)
     app = Flask(__name__)
     database_path = environ.get("CAREER_PORTAL_DATABASE") or Path(app.instance_path) / "career_portal.db"
-    database = Database(database_path)
+    app.config.from_mapping(session_config(), DATABASE_PATH=database_path)
+    if config is not None:
+        app.config.update(config)
+    database = Database(app.config["DATABASE_PATH"])
     app.extensions["database"] = database
+    app.register_blueprint(auth)
+    app.register_blueprint(profile)
+    app.before_request(load_session)
+    app.jinja_env.globals["csrf_token"] = csrf_token
+
+    @app.after_request
+    def prevent_page_caching(response):
+        if request.endpoint not in ("static", "health"):
+            response.cache_control.no_store = True
+        return response
 
     @app.cli.command("init-db")
     def init_db() -> None:
