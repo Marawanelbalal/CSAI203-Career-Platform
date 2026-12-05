@@ -1,0 +1,15 @@
+PRAGMA foreign_keys = ON;
+CREATE TABLE users(id INTEGER PRIMARY KEY,email TEXT UNIQUE,full_name TEXT,password_hash TEXT,role TEXT,state TEXT DEFAULT 'Active',created_at TEXT);
+CREATE TABLE students(user_id INTEGER PRIMARY KEY REFERENCES users(id),university TEXT,major TEXT,graduation_year INTEGER,phone TEXT,skills TEXT,bio TEXT,gpa REAL);
+CREATE TABLE recruiters(user_id INTEGER PRIMARY KEY REFERENCES users(id),approval TEXT,reason TEXT,decided_by INTEGER,decided_at TEXT);
+CREATE TABLE companies(id INTEGER PRIMARY KEY,recruiter_id INTEGER UNIQUE REFERENCES recruiters(user_id),name TEXT,contact_email TEXT);
+CREATE TABLE listings(id INTEGER PRIMARY KEY,company_id INTEGER REFERENCES companies(id),title TEXT,kind TEXT,description TEXT,requirements TEXT,skills TEXT,field TEXT,location TEXT,mode TEXT,pay TEXT,openings INTEGER,deadline TEXT,state TEXT,removed INTEGER,created_at TEXT);
+CREATE TABLE questions(id INTEGER PRIMARY KEY,listing_id INTEGER REFERENCES listings(id),position INTEGER,prompt TEXT,UNIQUE(listing_id,position));
+CREATE TABLE resumes(id INTEGER PRIMARY KEY,student_id INTEGER REFERENCES students(user_id),storage_key TEXT UNIQUE,name TEXT,mime TEXT,size_bytes INTEGER,is_default INTEGER,created_at TEXT);
+CREATE TABLE applications(id INTEGER PRIMARY KEY,student_id INTEGER REFERENCES students(user_id),listing_id INTEGER REFERENCES listings(id),status TEXT,snapshot_key TEXT UNIQUE,snapshot_name TEXT,snapshot_mime TEXT,cover_note TEXT,submitted_at TEXT);
+CREATE UNIQUE INDEX uq_test_active_application ON applications(student_id,listing_id) WHERE status NOT IN ('Rejected','Withdrawn');
+CREATE TABLE answers(id INTEGER PRIMARY KEY,application_id INTEGER REFERENCES applications(id),position INTEGER,prompt TEXT,answer TEXT,UNIQUE(application_id,position));
+CREATE TABLE status_history(id INTEGER PRIMARY KEY,application_id INTEGER REFERENCES applications(id),actor_id INTEGER REFERENCES users(id),status TEXT,comment TEXT,occurred_at TEXT);
+CREATE TRIGGER test_history_no_update BEFORE UPDATE ON status_history BEGIN SELECT RAISE(ABORT,'status history entries are immutable'); END;
+CREATE TRIGGER test_history_no_delete BEFORE DELETE ON status_history BEGIN SELECT RAISE(ABORT,'status history entries are immutable'); END;
+CREATE TABLE notifications(id INTEGER PRIMARY KEY,recipient_id INTEGER REFERENCES users(id),event_key TEXT,message TEXT,created_at TEXT,read_at TEXT,UNIQUE(recipient_id,event_key));
