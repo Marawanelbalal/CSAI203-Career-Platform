@@ -1,78 +1,69 @@
 # Phase 4 Traceability Report: Internship & Career Portal
 
-**Team:** 00 (provisional) · **Representative:** Marawan Abdulrahim, 202402293
+**Team:** 00 · **Representative:** Marawan Abdulrahim (202402293)
+
 **Team members:** Marawan Abdulrahim (202402293), Rabie Alsayed (202400113), Nezar Muhammad (202400953)
-**Source requirements:** Submitted SRS, FR-01 to FR-20 and NFR-01 to NFR-05
-**Source design:** Design Document, Section 4 (class names and view templates)
 
-**How to use this report.** Every functional requirement appears once. Phase 4 items are the minimum (about 50%, 10 of 20). Each row has an owner and a status. Status values:
+**Source:** [Submitted SRS](CSAI203_SRS_Team00_202402293.pdf), section 3.1; [Software Design Document](CSAI203_Design_Team00_202402293.pdf), section 4.
 
-- **Completed**: backend and frontend are merged to `master`, the PR is linked, and the unit test passes.
-- **In progress**: a branch exists with commits, but the PR is not merged.
-- **Not started**: no branch work yet.
-- **Scheduled for Phase 5**: not part of the Phase 4 minimum, planned for the final delivery.
-- **Draft (uncommitted)**: implementation files exist in a local worktree, but there is no commit or PR yet.
+## 1. Phase 4 requirements
 
-Before submission, replace each "Not started" with the real status and fill in the PR and commit evidence. Do not mark a row Completed unless its PR is merged.
+All 10 planned requirements are implemented and merged. The verification below used the application’s Flask routes with a fresh SQLite database at `e436d6a`.
 
----
+| SRS ID and requirement | Owner | Implementation | Verified behavior | Merged PRs |
+|---|---|---|---|---|
+| FR-01 Registration | Marawan | `user_account.register`, `RegistrationController`, `auth/register.html` | Student and recruiter signup succeed; recruiters start pending and retain their company name. | [#5][5] |
+| FR-02 Authentication, Sessions and Access | Marawan | `user_account.authenticate`, `AuthController`, `BaseController`, `auth/login.html` | Login and logout work; tests check lockout, session expiry, suspension and access denial. | [#5][5] |
+| FR-03 Student Profile | Marawan | `student.update_profile`, `ProfileController`, `profile/profile.html` | A student saves their own profile; invalid graduation year and GPA are rejected. | [#5][5] |
+| FR-04 Resume Management | Rabie | `Resume`, `FileStore`, `ResumeController`, `profile/resumes.html` | PDF upload succeeds; tests cover file validation, the five-file limit, default selection and deletion. | [#4][4], [#6][6] |
+| FR-05 Search and Filtering | Rabie | `ListingSearch`, `SearchController`, `search/search.html` | A student finds the published listing by keyword; tests cover combined filters, sorting and pagination. | [#4][4], [#6][6] |
+| FR-07 Application Submission | Rabie | `Application.submit`, `ApplyController`, `application/apply.html` | A student with a complete profile and resume submits an application. Tests confirm the snapshot, screening answers and initial history. | [#4][4], [#6][6] |
+| FR-08 Withdrawal | Rabie | `Application.withdraw`, `WithdrawalController`, `application/applications.html` | A student withdraws an active application; the resulting status is Withdrawn. | [#4][4], [#6][6] |
+| FR-12 Company Profile | Nezar | `company.update_company`, `CompanyController`, `listing/company.html` | A pending recruiter saves company and contact details; the administrator can view them. | [#8][8] |
+| FR-13 Listing Publishing | Nezar | `listing.publish_listing`, `PublishListingController`, `listing/listing_form.html` | A pending recruiter is denied. After approval, they publish a listing that appears in student search. | [#10][10], [#11][11] |
+| FR-18 Recruiter Approval | Nezar | `recruiter.decide`, `RecruiterReviewController`, `approval/pending.html`, `approval/recruiter_review.html` | An administrator reviews and approves a recruiter. Tests cover rejection reasons and duplicate decisions. | [#9][9], [#11][11] |
 
-## 1. Phase 4 Functional Requirements (minimum: 10)
+## 2. Verification summary
 
-| FR | Requirement (SRS title) | Owner | Model / Controller | Frontend templates | Status | PR / commits |
-|---|---|---|---|---|---|---|
-| FR-01 | Registration | Marawan | `UserAccount`, `Student`, `Recruiter`; `AuthController.register` | `register.html` | Not started | |
-| FR-02 | Authentication, Sessions and Access | Marawan | `UserAccount` (lockout, `session_version`); `AuthController.login`, `logout`; `BaseController` guards | `login.html`, `dashboard.html` | Not started | |
-| FR-03 | Student Profile | Marawan | `Student`; `ProfileController.updateProfile` | `profile.html` | Not started | |
-| FR-04 | Resume Management | Rabie | `Resume`, `FileStore`; `ResumeController` | `src/templates/profile/resumes.html` | Draft (uncommitted) | — |
-| FR-05 | Search and Filtering | Rabie | `ListingSearch`; `SearchController` | `src/templates/search/search.html`, `src/templates/search/listing.html` | Draft (uncommitted) | — |
-| FR-07 | Application Submission | Rabie | `Application`, `ApplicationAnswer`, `Resume`, `StatusHistoryEntry`; `ApplyController` | `src/templates/application/apply.html` | Draft (uncommitted) | — |
-| FR-08 | Withdrawal | Rabie | `Application`, `StatusHistoryEntry`; `WithdrawalController` | `src/templates/application/applications.html` | Draft (uncommitted) | — |
-| FR-12 | Company Profile | Nezar | `Company`; `ListingController.saveCompany` | `company.html` | Not started | |
-| FR-13 | Listing Publishing | Nezar | `Listing`, `ScreeningQuestion`; `ListingController.publish` | `listing_form.html` | Not started | |
-| FR-18 | Recruiter Approval | Nezar | `Recruiter`, `AuditEntry`; `ApprovalController.decide` | `pending.html`, `recruiter_review.html` | Not started | |
+- `uv lock --check` passed. `uv run --locked python -m unittest discover` ran **28 tests with no failures or errors** at `e436d6a`.
+- Recruiter and administrator flow: register → save company profile → confirm publishing is blocked while pending → approve → publish.
+- Student flow: register → log out → log back in → save profile → upload a PDF resume → find the listing → apply → withdraw.
+- **Phase 4 result: 10 of 20 SRS functional requirements verified (50%).**
 
-Phase 4 total: 10 requirements. Completed so far: 0 of 10.
+## 3. Team contributions beyond the feature count
 
----
-
-## 2. Scheduled for Phase 5 Functional Requirements
-
-| FR | Requirement (SRS title) | Owner | Model / Controller | Frontend templates | Status | PR / commits |
-|---|---|---|---|---|---|---|
-| FR-06 | Saved Listings | Marawan | `Bookmark`; `SearchController.saveListing`, `showSaved` | `saved.html` | Scheduled for Phase 5 | |
-| FR-09 | Application Tracking | Rabie | `Application`, `StatusHistoryEntry`; `ApplicationHistoryController` | `src/templates/application/history.html` | Draft (uncommitted; early Phase 5 work) | — |
-| FR-10 | Interview Responses | Rabie | `Interview`; `InterviewListController`, `InterviewResponseController` | `src/templates/interview/invitation.html` | Draft (uncommitted; early Phase 5 work) | — |
-| FR-11 | In-App Notifications | Marawan | `Notification`, `NotificationService`; `NotificationController` | `notifications.html` | Scheduled for Phase 5 | |
-| FR-14 | Listing Management | Nezar | `Listing`; `ListingController.edit`, `close`, `reopen`, `delete`, `myListings` | `my_listings.html` | Scheduled for Phase 5 | |
-| FR-15 | Applicant Review | Nezar | `Application`, `ApplicationAnswer`, `FileStore`; `ReviewController.listApplicants`, `showDossier`, `downloadSnapshot` | `applicants.html`, `dossier.html` | Scheduled for Phase 5 | |
-| FR-16 | Application Status Updates | Rabie | `Application`, `StatusHistoryEntry`; `StatusController` | Nezar-owned `src/templates/review/dossier.html` | Draft (uncommitted; early Phase 5 work) | — |
-| FR-17 | Interview Scheduling and Changes | Nezar | `InterviewSlot`; `InterviewController.schedule`, `reschedule`, `cancel`, `listUpcoming` | `interviews.html` | Scheduled for Phase 5 | |
-| FR-19 | Account and Listing Moderation | Nezar | `UserAccount`, `Listing`, `AuditEntry`; `ModerationController` | `accounts.html`, `listings_admin.html` | Scheduled for Phase 5 | |
-| FR-20 | Platform Statistics | Marawan | `Administrator`, `Application`, `InterviewSlot`; `ReportController.show`, `exportCsv` | `statistics.html` | Scheduled for Phase 5 | |
-
-Phase 5 total: 10 requirements. Completed so far: 0 of 10.
-
----
-
-## 3. Non-Functional Requirements
-
-| NFR | Requirement | Owner | Where it is implemented | Verification | Status |
-|---|---|---|---|---|---|
-| NFR-01 | Response Time Under Load | Nezar | Indexed queries, pagination, short write transactions | Load and timing script; report the measured figures | Scheduled for Phase 5 |
-| NFR-02 | Role-Based Access Security | Marawan | `BaseController.requireLogin`, `requireRole`, `requireOwner` | Test that a student request to a recruiter route returns 403 and is logged | Scheduled for Phase 5 |
-| NFR-03 | Password Storage | Marawan | Salted adaptive hash in `UserAccount` | Test that the database never stores the plain password | Scheduled for Phase 5 |
-| NFR-04 | Application Status History | Rabie | `StatusHistoryEntry` and append-only SQLite triggers; status and history share a transaction | `tests/test_status_history.py`; browser integration pending | Draft (uncommitted) |
-| NFR-05 | Responsive Layout | Rabie | Responsive templates and `src/static/css/style.css` | `tests/test_responsive.py` static checks; viewport evidence pending | Draft (uncommitted) |
-
----
-
-## 4. Summary
-
-| | Phase 4 (minimum) | Phase 5 (remaining) |
+| Team member | Shared work and supporting deliverables | Merged PRs |
 |---|---|---|
-| Functional requirements | 10 | 10 |
-| Completed | 0 | 0 |
-| Non-functional requirements | none required | 5 |
+| Marawan Abdulrahim | Set up the Flask app factory, `uv` dependency management, and Docker/Gunicorn runtime. Built the 14-table SQLite schema, transaction service, and `init-db`. Added the account repository, shared UI and session guards, then connected Rabie’s routes to login, navigation, templates, and form protection. | [#1][1], [#2][2], [#3][3], [#5][5], [#6][6] |
+| Rabie Alsayed | Built private resume and snapshot storage, demo account seed data, and append-only application history. Added student workflow tests, fixtures, and the student user guide. | [#4][4] |
+| Nezar Muhammad | Added recruiter and admin navigation for the company, approval, and listing flows. Wrote tests for listing validation and persistence, recruiter approval, and rejection. | [#8][8], [#9][9], [#10][10], [#11][11] |
 
-Each requirement is owned by exactly one member. Marawan compiles this report. Each owner updates their rows in their own PR, so the report history matches the commit history.
+## 4. Scheduled for Phase 5
+
+The following requirements are outside the 10 counted for Phase 4. Early implementation is noted where present; it is not a claim of final acceptance.
+
+| SRS ID and requirement | Owner | Phase 5 status |
+|---|---|---|
+| FR-06 Saved Listings | Marawan | Scheduled |
+| FR-09 Application Tracking | Rabie | History page and route merged in [#4][4] and [#6][6]; final timing verification remains. |
+| FR-10 Interview Responses | Rabie | Response page and route merged in [#4][4] and [#6][6]; verify with recruiter scheduling. |
+| FR-11 In-App Notifications | Marawan | Some events already write notifications; the complete notification workflow remains. |
+| FR-14 Listing Management | Nezar | Scheduled |
+| FR-15 Applicant Review | Nezar | Scheduled |
+| FR-16 Application Status Updates | Rabie | Update endpoint merged in [#4][4] and [#6][6]; recruiter dossier integration remains. |
+| FR-17 Interview Scheduling and Changes | Nezar | Scheduled |
+| FR-19 Account and Listing Moderation | Nezar | Scheduled |
+| FR-20 Platform Statistics | Marawan | Scheduled |
+
+Formal verification of NFR-01 through NFR-05 is scheduled for Phase 5. Existing tests provide early evidence for access control, password hashing, status history and responsive structure.
+
+[1]: https://github.com/Marawanelbalal/CSAI203-Career-Platform/pull/1
+[2]: https://github.com/Marawanelbalal/CSAI203-Career-Platform/pull/2
+[3]: https://github.com/Marawanelbalal/CSAI203-Career-Platform/pull/3
+[4]: https://github.com/Marawanelbalal/CSAI203-Career-Platform/pull/4
+[5]: https://github.com/Marawanelbalal/CSAI203-Career-Platform/pull/5
+[6]: https://github.com/Marawanelbalal/CSAI203-Career-Platform/pull/6
+[8]: https://github.com/Marawanelbalal/CSAI203-Career-Platform/pull/8
+[9]: https://github.com/Marawanelbalal/CSAI203-Career-Platform/pull/9
+[10]: https://github.com/Marawanelbalal/CSAI203-Career-Platform/pull/10
+[11]: https://github.com/Marawanelbalal/CSAI203-Career-Platform/pull/11
