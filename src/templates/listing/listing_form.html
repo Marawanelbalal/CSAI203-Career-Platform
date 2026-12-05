@@ -1,1 +1,97 @@
-# listing_form.html: to be done by Nezar Muhammad
+{% extends "base.html" %}
+{% block title %}Post a listing{% endblock %}
+{% block main_class %}profile-page{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+{% macro error_for(name) %}{% if errors.get(name) %}<p class="error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}{% endmacro %}
+{% macro invalid(name) %}{% if errors.get(name) %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}{% endmacro %}
+{% block content %}
+<a class="back-link" href="{{ url_for('auth.dashboard') }}">← Back to dashboard</a>
+<h1>Post a listing</h1>
+<p class="intro">All fields are required except the screening questions. The listing appears in student search as soon as you publish it.</p>
+{% if errors %}<p class="notice notice-error" role="alert">Check the highlighted fields and try again.</p>{% endif %}
+<form method="post" class="profile-form" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <section class="portal-panel" aria-labelledby="basics-title">
+    <h2 id="basics-title">Basics</h2>
+    <div class="profile-fields">
+      <div class="field">
+        <label for="title">Title</label>
+        <input class="field-control" id="title" name="title" maxlength="120" value="{{ values.title or '' }}" required{{ invalid('title') }}>
+        {{ error_for('title') }}
+      </div>
+      <div class="field">
+        <label for="kind">Type</label>
+        <select class="field-control" id="kind" name="kind"{{ invalid('kind') }}>
+          {% for kind in kinds %}<option value="{{ kind }}"{% if values.kind == kind %} selected{% endif %}>{{ kind }}</option>{% endfor %}
+        </select>
+        {{ error_for('kind') }}
+      </div>
+      <div class="field">
+        <label for="field">Career field</label>
+        <input class="field-control" id="field" name="field" maxlength="80" placeholder="Software engineering" value="{{ values.field or '' }}" required{{ invalid('field') }}>
+        {{ error_for('field') }}
+      </div>
+      <div class="field">
+        <label for="location">Location</label>
+        <input class="field-control" id="location" name="location" maxlength="120" placeholder="Cairo" value="{{ values.location or '' }}" required{{ invalid('location') }}>
+        {{ error_for('location') }}
+      </div>
+      <div class="field">
+        <label for="mode">Work mode</label>
+        <select class="field-control" id="mode" name="mode"{{ invalid('mode') }}>
+          {% for mode in modes %}<option value="{{ mode }}"{% if values.mode == mode %} selected{% endif %}>{{ mode }}</option>{% endfor %}
+        </select>
+        {{ error_for('mode') }}
+      </div>
+      <div class="field">
+        <label for="pay">Pay</label>
+        <input class="field-control" id="pay" name="pay" maxlength="80" placeholder="8,000 EGP per month" value="{{ values.pay or '' }}" required{{ invalid('pay') }}>
+        {{ error_for('pay') }}
+      </div>
+      <div class="field">
+        <label for="openings">Openings</label>
+        <input class="field-control" id="openings" name="openings" type="number" min="1" max="1000" step="1" inputmode="numeric" value="{{ values.openings or '' }}" required{{ invalid('openings') }}>
+        {{ error_for('openings') }}
+      </div>
+      <div class="field">
+        <label for="deadline">Application deadline (Cairo time)</label>
+        <input class="field-control" id="deadline" name="deadline" type="datetime-local" min="{{ min_deadline }}" value="{{ values.deadline or '' }}" required{{ invalid('deadline') }}>
+        {{ error_for('deadline') }}
+      </div>
+    </div>
+  </section>
+  <section class="portal-panel profile-about" aria-labelledby="details-title">
+    <h2 id="details-title">Details</h2>
+    <div class="field">
+      <label for="description">Description</label>
+      <textarea class="field-control" id="description" name="description" rows="6" maxlength="5000" required{{ invalid('description') }}>{{ values.description or '' }}</textarea>
+      {{ error_for('description') }}
+    </div>
+    <div class="field">
+      <label for="requirements">Requirements</label>
+      <textarea class="field-control" id="requirements" name="requirements" rows="4" maxlength="3000" required{{ invalid('requirements') }}>{{ values.requirements or '' }}</textarea>
+      {{ error_for('requirements') }}
+    </div>
+    <div class="field">
+      <label for="skills">Skills</label>
+      <input class="field-control" id="skills" name="skills" maxlength="500" placeholder="Python, SQL, Git" value="{{ values.skills or '' }}" required aria-describedby="skills-hint{% if errors.get('skills') %} skills-error{% endif %}"{% if errors.get('skills') %} aria-invalid="true"{% endif %}>
+      <p class="hint" id="skills-hint">Separate skills with commas. Students can search by these.</p>
+      {{ error_for('skills') }}
+    </div>
+  </section>
+  <section class="portal-panel profile-about" aria-labelledby="questions-title">
+    <h2 id="questions-title">Screening questions (optional)</h2>
+    <p class="hint">Students answer these when they apply. Leave a box empty to skip it.</p>
+    {% if errors.get('questions') %}<p class="error" role="alert">{{ errors.questions }}</p>{% endif %}
+    {% for question in questions %}
+    <div class="field">
+      <label for="question-{{ loop.index }}">Question {{ loop.index }}</label>
+      <input class="field-control" id="question-{{ loop.index }}" name="questions" maxlength="300" value="{{ question }}">
+    </div>
+    {% endfor %}
+  </section>
+  <div class="form-actions"><button class="button" type="submit">Publish listing</button></div>
+</form>
+{% endblock %}

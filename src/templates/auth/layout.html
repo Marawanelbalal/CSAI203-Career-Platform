@@ -24,6 +24,9 @@
       <a href="{{ url_for('applications.list') }}"{% if request.blueprint == 'applications' %} aria-current="page"{% endif %}>Applications</a>
       {% elif g.user.role == 'Recruiter' and g.user.approval != 'Rejected' %}
       <a href="{{ url_for('listing.company') }}"{% if request.endpoint == 'listing.company' %} aria-current="page"{% endif %}>Company profile</a>
+      {% if g.user.approval == 'Approved' %}
+      <a href="{{ url_for('listing.publish') }}"{% if request.endpoint == 'listing.publish' %} aria-current="page"{% endif %}>Post listing</a>
+      {% endif %}
       {% elif g.user.role == 'Administrator' %}
       <a href="{{ url_for('approval.pending') }}"{% if request.blueprint == 'approval' %} aria-current="page"{% endif %}>Pending recruiters</a>
       {% endif %}
