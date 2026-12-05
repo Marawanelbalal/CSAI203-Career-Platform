@@ -29,6 +29,17 @@ class AccountRouteTests(unittest.TestCase):
     def test_student_registration_profile_validation_and_logout(self):
         self.assertEqual(self.client.post("/register").status_code, 400)
         self.assertIn(b"Welcome, Test Person", self.signup().data)
+        for path, heading in (
+            ("/listings", b"Find opportunities"),
+            ("/profile/resumes", b"My resumes"),
+            ("/applications", b"My applications"),
+            ("/interviews", b"Interview invitations"),
+        ):
+            page = self.client.get(path)
+            self.assertEqual(page.status_code, 200, path)
+            self.assertIn(heading, page.data)
+        self.assertEqual(self.client.post("/profile/resumes").status_code, 400)
+        self.assertIn(b"Choose a resume file", self.submit("/profile/resumes", {}).data)
         self.assertEqual(self.signup().status_code, 422)
         valid = {"full_name": "New Name", "university": "Zewail City", "graduation_year": str(date.today().year + 1), "gpa": "3.90"}
         saved = self.submit("/profile", valid)

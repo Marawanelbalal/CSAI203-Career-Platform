@@ -9,6 +9,7 @@ from src.config import session_config
 from src.controllers.auth_controller import auth
 from src.controllers.base_controller import csrf_token, load_session
 from src.controllers.profile_controller import profile
+from src.controllers.rabie_routes import register_rabie_blueprints
 from src.services.database import Database
 
 
@@ -24,6 +25,7 @@ def create_app(config: dict | None = None) -> Flask:
     app.register_blueprint(auth)
     app.register_blueprint(profile)
     app.before_request(load_session)
+    register_rabie_blueprints(app)
     app.jinja_env.globals["csrf_token"] = csrf_token
 
     @app.after_request

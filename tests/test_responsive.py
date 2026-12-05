@@ -24,7 +24,7 @@ class ResponsiveLayoutTests(unittest.TestCase):
             with self.subTest(template=relative_path):
                 content = (root / relative_path).read_text(encoding="utf-8")
                 self.assertIn('extends "base.html"', content)
-                self.assertIn("<main class=\"container", content)
+                self.assertIn('<div class="container', content)
                 self.assertIn("<label", content)
 
 

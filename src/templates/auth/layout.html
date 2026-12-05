@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %} · Internship &amp; Career Portal</title>
+  {% block module_base_styles %}{% endblock %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
   {% block styles %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
@@ -18,6 +19,9 @@
       <a href="{{ url_for('auth.dashboard') }}"{% if request.endpoint == 'auth.dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
       {% if g.user.role == 'Student' %}
       <a href="{{ url_for('profile.edit') }}"{% if request.endpoint == 'profile.edit' %} aria-current="page"{% endif %}>My profile</a>
+      <a href="{{ url_for('listing_search.search') }}"{% if request.blueprint == 'listing_search' %} aria-current="page"{% endif %}>Listings</a>
+      <a href="{{ url_for('resumes.library') }}"{% if request.blueprint == 'resumes' %} aria-current="page"{% endif %}>Resumes</a>
+      <a href="{{ url_for('applications.list') }}"{% if request.blueprint == 'applications' %} aria-current="page"{% endif %}>Applications</a>
       {% endif %}
       <form method="post" action="{{ url_for('auth.logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

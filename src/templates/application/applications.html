@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block title %}My applications{% endblock %}
 {% block content %}
-<main class="container"><h1>My applications</h1>
+<div class="container"><h1>My applications</h1>
+<p><a href="{{ url_for('student_interviews.list') }}">Interview invitations</a></p>
 {% if applications %}<div class="table-wrap"><table><caption>Applications and current status</caption><thead><tr><th>Opportunity</th><th>Company</th><th>Submitted</th><th>Status</th><th>Actions</th></tr></thead><tbody>
 {% for application in applications %}<tr><td>{{ application.title }}</td><td>{{ application.company_name }}</td><td>{{ application.submitted_at_display }}</td><td><span class="badge">{{ application.status }}</span></td><td><a href="{{ url_for('applications.history', application_id=application.id) }}">History</a>
-{% if application.status not in ['Rejected','Withdrawn'] %}<form method="post" action="{{ url_for('applications.withdraw', application_id=application.id) }}" onsubmit="return confirm('Withdraw this application?');"><button class="button-danger" type="submit">Withdraw</button></form>{% endif %}</td></tr>{% endfor %}
-</tbody></table></div>{% else %}<p class="empty-state">You have not applied to any opportunities yet.</p>{% endif %}</main>
+{% if application.status not in ['Rejected','Withdrawn'] %}<form method="post" action="{{ url_for('applications.withdraw', application_id=application.id) }}" onsubmit="return confirm('Withdraw this application?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button-danger" type="submit">Withdraw</button></form>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty-state">You have not applied to any opportunities yet.</p>{% endif %}</div>
 {% endblock %}
