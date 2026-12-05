@@ -34,14 +34,14 @@ uv run --locked flask --app wsgi:app run --port 8000
 
 ## Storage conventions
 
-Use `bonus/repository-pattern` as the integration branch for all changes that add or modify repositories, including database queries and private file storage. Make your changes on your own branch and open a pull request targeting `bonus/repository-pattern`.
+Phase 4 registration uses `AccountRepository`. Other Phase 4 features can use the shared `Database` service from their models without adding repositories. Use `bonus/repository-pattern` for the Phase 5 work that moves the remaining SQL and private file I/O into repositories.
 
-- Controllers call models. Models enforce business rules and control transaction boundaries. Repositories in `src/repositories/` own feature SQL and private file I/O. `Database` handles SQLite connections and schema initialization.
+- Controllers call models. Models enforce business rules and control transaction boundaries. `Database` handles SQLite connections and schema initialization.
 - Share one connection across repositories participating in a write transaction. Store timestamps as UTC text in the form `YYYY-MM-DDTHH:MM:SS.sssZ`.
 - `user_account.register()` shows how a model uses `AccountRepository` to write the account and its role profile in one transaction.
 - The initial schema defines the 14 tables from the design. `init-db` bootstraps a database; it does not migrate an existing schema.
 
-For PRs that touch storage, review where each query or file operation lives before merging. For resumes and application snapshots, keep upload validation and download authorization in the feature. Put file reads, writes, copies, and deletes behind a repository, and discard newly staged files if the database write rolls back.
+For resumes and application snapshots, validate uploads and authorize downloads in the feature. Discard newly staged files if the database write rolls back.
 
 ## Project documents
 
