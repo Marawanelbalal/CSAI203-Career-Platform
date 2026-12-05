@@ -1,0 +1,123 @@
+@font-face {
+  font-family: "Manrope";
+  src: url("../fonts/manrope-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+:root {
+  --navy: #123367;
+  --blue: #1956b8;
+  --text: #152b47;
+  --muted: #435873;
+  --surface: #fff;
+  --canvas: #f0f5fb;
+  --line: #d5e0ed;
+  --control-border: #778aa2;
+  --blue-tint: #e9f1fb;
+  --error: #a12031;
+  --header-height: 4.04rem;
+  --control-radius: 0.45rem;
+  --panel-radius: 0.75rem;
+  color: var(--text);
+  background: var(--canvas);
+  font: 1rem/1.5 "Manrope", system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+a { color: var(--blue); text-underline-offset: 0.17em; }
+h1, h2 { color: var(--navy); line-height: 1.2; }
+h1 { margin: 0; font-size: clamp(1.75rem, 4vw, 2.45rem); letter-spacing: -0.035em; }
+h2 { font-size: 1.2rem; margin: 0 0 0.75rem; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+
+.portal-header, .portal-header nav, .portal-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.portal-header {
+  justify-content: space-between;
+  min-height: var(--header-height);
+  padding: 0.55rem clamp(1rem, 5vw, 4rem);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.portal-brand { gap: 0.65rem; color: var(--navy); font-weight: 800; text-decoration: none; }
+.brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--control-radius);
+  background: var(--blue);
+  color: white;
+}
+.portal-header nav a {
+  padding: 0.6rem 0.7rem;
+  border-radius: var(--control-radius);
+  color: var(--navy);
+  text-decoration: none;
+  font-weight: 700;
+}
+.portal-header nav a:hover, .portal-header nav a[aria-current="page"] { background: var(--blue-tint); }
+.portal-header form { margin: 0; }
+
+.button, .field-control {
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius);
+  font: inherit;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border-color: var(--blue);
+  background: var(--blue);
+  color: white;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 750;
+  cursor: pointer;
+}
+.button:hover { border-color: var(--navy); background: var(--navy); }
+.button-secondary { border-color: var(--control-border); background: var(--surface); color: var(--navy); }
+.button-secondary:hover { border-color: var(--blue); background: var(--blue-tint); }
+.field { display: grid; min-width: 0; gap: 0.35rem; }
+.field > label, legend { font-weight: 700; }
+.field-control { width: 100%; color: var(--text); background: var(--surface); }
+.field-control[aria-invalid="true"] { border-color: var(--error); }
+.hint, .error { margin: 0; font-size: 0.9rem; }
+.hint { color: var(--muted); }
+.error { color: var(--error); }
+.notice { padding: 0.8rem 1rem; border-inline-start: 3px solid var(--blue); background: var(--blue-tint); color: var(--navy); }
+.notice-error { border-color: var(--error); background: #fff1f3; color: var(--error); }
+.portal-panel {
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
+  background: var(--surface);
+}
+.visually-hidden:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip-link:focus {
+  position: absolute;
+  z-index: 1;
+  inset: 0.5rem auto auto 0.5rem;
+  padding: 0.5rem;
+  background: var(--surface);
+}

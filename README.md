@@ -8,15 +8,15 @@ A CSAI 203 web app for students to find internships and jobs and for recruiters 
 
 Install and start [Docker Desktop](https://www.docker.com/products/docker-desktop/) on Windows or macOS. On Linux, use [Docker Engine](https://docs.docker.com/engine/install/) or Docker Desktop. On Windows, use Linux containers.
 
-From the repository root:
+Create the local `.env` shown below, then run these commands from the repository root:
 
 ```sh
 docker build -t career-portal .
 docker run --rm -v career-portal-data:/app/instance career-portal /app/.venv/bin/flask --app wsgi:app init-db
-docker run --rm -p 127.0.0.1:8000:8000 -v career-portal-data:/app/instance career-portal
+docker run --rm --env-file .env -p 127.0.0.1:8000:8000 -v career-portal-data:/app/instance career-portal
 ```
 
-Open <http://localhost:8000/healthz>. The current app returns `ok`. Press Ctrl+C to stop the container.
+Open <http://localhost:8000/register> to create an account. Press Ctrl+C to stop the container.
 
 The named volume holds the database and private files. Stop the app before backing up the volume. Restore the backup to a volume mounted at `/app/instance`.
 
@@ -27,10 +27,22 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run:
 ```sh
 uv sync --locked
 uv run --locked flask --app wsgi:app init-db
-uv run --locked flask --app wsgi:app run --port 8000
+```
+
+Create an ignored `.env` file at the repository root if you do not already have one:
+
+```sh
+uv run --locked python -c "from pathlib import Path; from secrets import token_hex; Path('.env').open('x', encoding='utf-8').write('CAREER_PORTAL_SECRET_KEY=' + token_hex(32) + '\n')"
+```
+
+Start the app. Debug mode reloads code and templates during local development:
+
+```sh
+uv run --locked flask --app wsgi:app run --debug --port 8000
 ```
 
 `init-db` creates `instance/career_portal.db` without clearing existing data. Set `CAREER_PORTAL_DATABASE` to use another file.
+The app loads `.env` at startup. Existing environment variables take precedence. In Dokploy, set a separate `CAREER_PORTAL_SECRET_KEY` and `CAREER_PORTAL_SECURE_COOKIES=1` in Environment Settings. The local `.env` stays out of Git and the Docker image.
 
 ## Storage conventions
 

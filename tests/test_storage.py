@@ -23,9 +23,9 @@ class StorageTests(unittest.TestCase):
     def test_registration_creates_role_profiles_and_survives_reinitialization(self):
         password = "Example123"
         student = register(self.database, email="Student@example.test", full_name="Test Student", password=password, role="Student")
-        recruiter = register(self.database, email="recruiter@example.test", full_name="Test Recruiter", password=password, role="Recruiter")
+        recruiter = register(self.database, email="recruiter@example.test", full_name="Test Recruiter", password=password, role="Recruiter", company_name=" Microsoft ")
         with self.assertRaises(RegistrationError) as duplicate:
-            register(self.database, email="student@example.test", full_name="Duplicate", password=password, role="Recruiter")
+            register(self.database, email="student@example.test", full_name="Duplicate", password=password, role="Recruiter", company_name="Microsoft")
         self.assertEqual(duplicate.exception.field, "email")
         self.database.initialize()
 
@@ -38,6 +38,8 @@ class StorageTests(unittest.TestCase):
             self.assertNotEqual(accounts[0]["password_hash"], accounts[1]["password_hash"])
             self.assertEqual(connection.execute("SELECT user_id FROM students").fetchone()[0], student)
             self.assertEqual(tuple(connection.execute("SELECT user_id, approval FROM recruiters").fetchone()), (recruiter, "Pending"))
+            company = connection.execute("SELECT recruiter_id, name, industry, website FROM companies").fetchone()
+            self.assertEqual(tuple(company), (recruiter, "Microsoft", None, None))
 
     def test_failed_role_profile_rolls_back_account(self):
         with self.database.transaction() as connection:

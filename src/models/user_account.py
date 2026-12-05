@@ -1,9 +1,12 @@
 import re
+from datetime import UTC, datetime, timedelta
 
 import bcrypt
 
 from src.repositories.accounts import AccountRepository
 from src.services.database import Database
+
+DUMMY_PASSWORD_HASH = b"$2b$12$xCEqaBP1eXdPwH9WT8WR5ur7Uj/9UgemcQnvduavulp56Z4fSNm3y"
 
 
 class RegistrationError(ValueError):
@@ -12,7 +15,9 @@ class RegistrationError(ValueError):
         self.field = field
 
 
-def register(database: Database, *, email: str, full_name: str, password: str, role: str) -> int:
+def register(
+    database: Database, *, email: str, full_name: str, password: str, role: str, company_name: str = ""
+) -> int:
     email = email.strip().lower()
     full_name = full_name.strip()
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
@@ -21,6 +26,9 @@ def register(database: Database, *, email: str, full_name: str, password: str, r
         raise RegistrationError("full_name", "Enter your full name.")
     if role not in ("Student", "Recruiter"):
         raise RegistrationError("role", "Choose Student or Recruiter.")
+    company_name = company_name.strip()
+    if role == "Recruiter" and not 1 <= len(company_name) <= 120:
+        raise RegistrationError("company_name", "Enter a company or affiliation name of up to 120 characters.")
     if len(password) < 8 or not any(c.isalpha() for c in password) or not any(c.isdigit() for c in password):
         raise RegistrationError("password", "Use at least eight characters with a letter and a digit.")
     password_bytes = password.encode("utf-8")
@@ -37,4 +45,50 @@ def register(database: Database, *, email: str, full_name: str, password: str, r
             accounts.create_student_profile(account_id)
         else:
             accounts.create_recruiter_profile(account_id)
+            accounts.create_company(account_id, company_name)
     return account_id
+
+
+def authenticate(database: Database, email: str, password: str) -> tuple[int, int] | None:
+    email = email.strip().lower()
+    with database.connection() as connection:
+        account = AccountRepository(connection).find_for_login(email)
+
+    password_bytes = password.encode("utf-8")
+    valid_length = len(password_bytes) <= 72
+    password_hash = account["password_hash"].encode("ascii") if account else DUMMY_PASSWORD_HASH
+    matches = bcrypt.checkpw(password_bytes if valid_length else b"", password_hash) and valid_length
+    if account is None:
+        return None
+
+    with database.transaction() as connection:
+        accounts = AccountRepository(connection)
+        current = accounts.find_for_login(email)
+        if current is None or current["id"] != account["id"] or current["password_hash"] != account["password_hash"]:
+            return None
+        if current["state"] != "Active":
+            return None
+        now = datetime.now(UTC)
+        locked_until = current["locked_until"]
+        if locked_until and now < datetime.fromisoformat(locked_until):
+            return None
+        if matches:
+            accounts.record_login_attempt(current["id"], 0, None)
+            return current["id"], current["session_version"]
+
+        failures = 1 if locked_until else current["failed_count"] + 1
+        lock_expiry = None
+        if failures >= 5:
+            lock_expiry = (now + timedelta(minutes=15)).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        accounts.record_login_attempt(current["id"], failures, lock_expiry)
+    return None
+
+
+def session_user(database: Database, account_id: int):
+    with database.connection() as connection:
+        return AccountRepository(connection).find_session_user(account_id)
+
+
+def logout(database: Database, account_id: int, version: int) -> None:
+    with database.transaction() as connection:
+        AccountRepository(connection).revoke_sessions(account_id, version)
