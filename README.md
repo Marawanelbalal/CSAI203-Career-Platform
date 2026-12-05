@@ -1,4 +1,4 @@
-# Internship & Career Portal
+﻿# Internship & Career Portal
 
 A CSAI 203 web app for students to find internships and jobs and for recruiters to publish listings and review applications.
 
@@ -31,6 +31,17 @@ uv run --locked flask --app wsgi:app run --port 8000
 ```
 
 `init-db` creates `instance/career_portal.db` without clearing existing data. Set `CAREER_PORTAL_DATABASE` to use another file.
+
+## Storage conventions
+
+Phase 4 registration uses `AccountRepository`. Other Phase 4 features can use the shared `Database` service from their models without adding repositories. Use `bonus/repository-pattern` for the Phase 5 work that moves the remaining SQL and private file I/O into repositories.
+
+- Controllers call models. Models enforce business rules and control transaction boundaries. `Database` handles SQLite connections and schema initialization.
+- Share one connection across repositories participating in a write transaction. Store timestamps as UTC text in the form `YYYY-MM-DDTHH:MM:SS.sssZ`.
+- `user_account.register()` shows how a model uses `AccountRepository` to write the account and its role profile in one transaction.
+- The initial schema defines the 14 tables from the design. `init-db` bootstraps a database; it does not migrate an existing schema.
+
+For resumes and application snapshots, validate uploads and authorize downloads in the feature. Discard newly staged files if the database write rolls back.
 
 ## Project documents
 
