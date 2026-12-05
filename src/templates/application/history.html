@@ -1,1 +1,7 @@
-# history.html: to be done by Rabie Alsayed
+{% extends "base.html" %}
+{% block title %}Application history{% endblock %}
+{% block content %}
+<main class="container narrow"><h1>Application history</h1>
+{% if history %}<ol class="timeline">{% for entry in history %}<li><span class="badge">{{ entry.status }}</span><time datetime="{{ entry.occurred_at }}">{{ entry.occurred_at_display }}</time><p>Updated by {{ entry.actor_name }}</p>{% if entry.comment %}<p class="preserve-lines">{{ entry.comment }}</p>{% endif %}</li>{% endfor %}</ol>{% else %}<p class="empty-state">No history entries are available.</p>{% endif %}
+<a href="{{ url_for('applications.list') }}">Back to applications</a></main>
+{% endblock %}

@@ -1,1 +1,15 @@
-# listing.html: to be done by Rabie Alsayed
+{% extends "base.html" %}
+{% block title %}{{ listing.title }}{% endblock %}
+{% block content %}
+<main class="container">
+  <article class="card">
+    <h1>{{ listing.title }}</h1><p>{{ listing.company_name }} · {{ listing.location }}</p>
+    <p>{{ listing.kind }} · {{ listing.mode }} · {{ listing.field }} · {{ listing.pay }}</p>
+    <p>Deadline: {{ listing.deadline_display }} · Openings: {{ listing.openings }}</p>
+    <h2>Description</h2><p class="preserve-lines">{{ listing.description }}</p>
+    <h2>Requirements</h2><p class="preserve-lines">{{ listing.requirements }}</p>
+    <h2>Skills</h2><p>{{ listing.skills }}</p>
+    <a class="button" href="{{ url_for('applications.apply', listing_id=listing.id) }}">Apply</a>
+  </article>
+</main>
+{% endblock %}

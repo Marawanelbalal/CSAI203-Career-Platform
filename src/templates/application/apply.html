@@ -1,1 +1,14 @@
-# apply.html: to be done by Rabie Alsayed
+{% extends "base.html" %}
+{% block title %}Apply · {{ listing.title }}{% endblock %}
+{% block content %}
+<main class="container narrow">
+  <h1>Apply to {{ listing.title }}</h1><p>{{ listing.company_name }}</p>
+  {% if not resumes %}<p class="empty-state">Upload a resume before applying. <a href="{{ url_for('resumes.library') }}">Manage resumes</a></p>
+  {% else %}<form method="post" action="{{ url_for('applications.apply', listing_id=listing.id) }}" class="form-card">
+    <label for="resume_id">Resume</label><select id="resume_id" name="resume_id" required>{% for resume in resumes %}<option value="{{ resume.id }}" {% if resume.is_default %}selected{% endif %}>{{ resume.name }}{% if resume.is_default %} (default){% endif %}</option>{% endfor %}</select>
+    <label for="cover_note">Cover note <span>(optional, up to 1,000 characters)</span></label><textarea id="cover_note" name="cover_note" maxlength="1000" rows="6"></textarea>
+    {% for question in listing.questions %}<label for="answer-{{ loop.index }}">{{ question.prompt }}</label><textarea id="answer-{{ loop.index }}" name="answers" required rows="3"></textarea>{% endfor %}
+    <button type="submit">Submit application</button>
+  </form>{% endif %}
+</main>
+{% endblock %}

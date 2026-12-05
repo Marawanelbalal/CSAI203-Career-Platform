@@ -7,10 +7,10 @@ from pathlib import PurePath
 from typing import BinaryIO
 from zipfile import BadZipFile, ZipFile
 
+from flask import current_app
 from werkzeug.utils import secure_filename
 
-from src.models.database import Database
-from src.models.file_store import FileStore
+from src.services.file_store import FileStore
 from src.models.time_utils import format_cairo
 
 MAX_RESUMES = 5
@@ -69,8 +69,8 @@ class Resume:
     @classmethod
     def upload(cls, student_id: int, upload: BinaryIO, filename: str) -> int:
         name, mime, size = cls._measure_and_validate(upload, filename)
-        db = Database.getInstance()
-        with db.transaction() as connection:
+        db = current_app.extensions["database"]
+        with db.connection() as connection:
             count = connection.execute(
                 "SELECT COUNT(*) FROM resumes WHERE student_id = ?", (student_id,)
             ).fetchone()[0]
@@ -99,8 +99,8 @@ class Resume:
 
     @staticmethod
     def list_for_student(student_id: int) -> list[ResumeRecord]:
-        db = Database.getInstance()
-        with db.transaction() as connection:
+        db = current_app.extensions["database"]
+        with db.connection() as connection:
             rows = connection.execute(
                 "SELECT * FROM resumes WHERE student_id = ? ORDER BY is_default DESC, created_at DESC, id DESC",
                 (student_id,),
@@ -115,7 +115,7 @@ class Resume:
 
     @staticmethod
     def set_default(student_id: int, resume_id: int) -> None:
-        db = Database.getInstance()
+        db = current_app.extensions["database"]
         with db.transaction() as connection:
             owned = connection.execute(
                 "SELECT id FROM resumes WHERE id = ? AND student_id = ?", (resume_id, student_id)
@@ -127,7 +127,7 @@ class Resume:
 
     @staticmethod
     def delete(student_id: int, resume_id: int) -> None:
-        db = Database.getInstance()
+        db = current_app.extensions["database"]
         with db.transaction() as connection:
             row = connection.execute(
                 "SELECT id, storage_key, is_default FROM resumes WHERE id = ? AND student_id = ?",

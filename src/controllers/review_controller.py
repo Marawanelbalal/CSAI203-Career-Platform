@@ -1,6 +1,6 @@
 """Recruiter status update route for owned listings (FR-16)."""
 
-from flask import Blueprint, flash, redirect, request, session, url_for
+from flask import Blueprint, flash, redirect, request, session
 from flask.views import MethodView
 
 from src.controllers.base_controller import BaseController
@@ -20,7 +20,15 @@ class StatusController(BaseController, MethodView):
             flash("Application status updated.", "success")
         except (ApplicationError, ValueError) as exc:
             flash(str(exc), "error")
-        return redirect(request.referrer or url_for("applications.list"))
+        return redirect(request.referrer if _is_local_referrer(request.referrer) else "/")
+
+
+def _is_local_referrer(referrer: str | None) -> bool:
+    if not referrer:
+        return False
+    from urllib.parse import urlparse, urljoin
+    target = urlparse(urljoin(request.host_url, referrer))
+    return target.scheme in {"http", "https"} and target.netloc == request.host
 
 
 bp.add_url_rule("/applications/<int:application_id>/status", view_func=StatusController.as_view("change_status"), methods=["POST"])

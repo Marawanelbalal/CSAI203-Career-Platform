@@ -5,7 +5,8 @@ from __future__ import annotations
 from typing import Any
 from uuid import uuid4
 
-from src.models.database import Database
+from flask import current_app
+
 from src.models.time_utils import format_cairo
 
 
@@ -16,13 +17,13 @@ class InterviewError(ValueError):
 class Interview:
     @staticmethod
     def upcoming_for_student(student_id: int) -> list[dict[str, Any]]:
-        db = Database.getInstance()
-        with db.transaction() as connection:
+        db = current_app.extensions["database"]
+        with db.connection() as connection:
             rows = connection.execute(
                 "SELECT i.*, a.id AS application_id, l.title, c.name AS company_name FROM interview_slots i "
                 "JOIN applications a ON a.id = i.application_id JOIN listings l ON l.id = a.listing_id "
                 "JOIN companies c ON c.id = l.company_id WHERE a.student_id = ? AND i.state <> 'Canceled' "
-                "ORDER BY datetime(i.start_at)", (student_id,)
+                "AND datetime(i.start_at) >= datetime('now') ORDER BY datetime(i.start_at)", (student_id,)
             ).fetchall()
         interviews = []
         for row in rows:
@@ -39,7 +40,7 @@ class Interview:
         note = (comment or "").strip()
         if response == "Reschedule requested" and not note:
             raise InterviewError("Add a comment when requesting a reschedule.")
-        db = Database.getInstance()
+        db = current_app.extensions["database"]
         with db.transaction() as connection:
             row = connection.execute(
                 "SELECT i.application_id, l.id AS listing_id, c.recruiter_id, i.state FROM interview_slots i "
