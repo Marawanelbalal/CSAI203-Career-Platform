@@ -1,1 +1,1 @@
-# __init__.py: to be done by Marawan Abdulrahim
+"""Domain models for the Internship & Career Portal."""

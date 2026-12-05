@@ -125,6 +125,18 @@ CREATE TABLE IF NOT EXISTS status_history (
     CHECK (status <> 'Rejected' OR length(trim(coalesce(comment, ''))) > 0)
 );
 
+CREATE TRIGGER IF NOT EXISTS status_history_immutable_update
+BEFORE UPDATE ON status_history
+BEGIN
+    SELECT RAISE(ABORT, 'status history is append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS status_history_immutable_delete
+BEFORE DELETE ON status_history
+BEGIN
+    SELECT RAISE(ABORT, 'status history is append-only');
+END;
+
 CREATE TABLE IF NOT EXISTS interview_slots (
     id INTEGER PRIMARY KEY,
     application_id INTEGER NOT NULL REFERENCES applications(id),

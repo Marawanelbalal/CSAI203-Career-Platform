@@ -1,1 +1,35 @@
-# interview_controller.py: to be done by Nezar Muhammad
+"""Student interview invitation display and response routes (FR-10)."""
+
+from flask import Blueprint, flash, redirect, request, session, url_for
+from flask.views import MethodView
+
+from src.controllers.base_controller import BaseController
+from src.models.interview import Interview, InterviewError
+
+bp = Blueprint("student_interviews", __name__)
+
+
+class InterviewListController(BaseController, MethodView):
+    def get(self):
+        self.requireRole(["Student"])
+        return self.render("interview/invitation.html", {
+            "interviews": Interview.upcoming_for_student(int(session["user_id"]))
+        })
+
+
+class InterviewResponseController(BaseController, MethodView):
+    def post(self, interview_id: int):
+        self.requireRole(["Student"])
+        try:
+            Interview.respond(
+                int(session["user_id"]), interview_id,
+                request.form.get("response", ""), request.form.get("comment", ""),
+            )
+            flash("Your interview response was sent.", "success")
+        except InterviewError as exc:
+            flash(str(exc), "error")
+        return redirect(url_for("student_interviews.list"))
+
+
+bp.add_url_rule("/interviews", view_func=InterviewListController.as_view("list"), methods=["GET"])
+bp.add_url_rule("/interviews/<int:interview_id>/respond", view_func=InterviewResponseController.as_view("respond"), methods=["POST"])
