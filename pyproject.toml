@@ -1,0 +1,8 @@
+[project]
+name = "career-portal"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "flask>=3,<4",
+    "gunicorn>=27,<28; sys_platform != 'win32'",
+]

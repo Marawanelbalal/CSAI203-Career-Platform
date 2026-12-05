@@ -1,1 +1,7 @@
-# .dockerignore: to be done by Marawan Abdulrahim
+.git/
+.venv/
+**/__pycache__/
+**/*.py[cod]
+**/.env
+**/.env.*
+instance/
