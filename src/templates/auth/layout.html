@@ -22,6 +22,8 @@
       <a href="{{ url_for('listing_search.search') }}"{% if request.blueprint == 'listing_search' %} aria-current="page"{% endif %}>Listings</a>
       <a href="{{ url_for('resumes.library') }}"{% if request.blueprint == 'resumes' %} aria-current="page"{% endif %}>Resumes</a>
       <a href="{{ url_for('applications.list') }}"{% if request.blueprint == 'applications' %} aria-current="page"{% endif %}>Applications</a>
+      {% elif g.user.role == 'Recruiter' and g.user.approval != 'Rejected' %}
+      <a href="{{ url_for('listing.company') }}"{% if request.endpoint == 'listing.company' %} aria-current="page"{% endif %}>Company profile</a>
       {% endif %}
       <form method="post" action="{{ url_for('auth.logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
