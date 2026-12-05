@@ -1,1 +1,3 @@
-# wsgi.py: to be done by Marawan Abdulrahim
+from src import create_app
+
+app = create_app()

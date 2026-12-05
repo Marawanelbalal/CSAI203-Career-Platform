@@ -1,1 +1,7 @@
-# .gitignore: to be done by Marawan Abdulrahim
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+/instance/
