@@ -1,1 +1,10 @@
-# base.html: to be done by Nezar Muhammad
+{% extends 'auth/layout.html' %}
+{% block module_base_styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+{% endblock %}
+{% block styles %}{% endblock %}
+{% block notices %}
+{% for category, message in get_flashed_messages(with_categories=true) %}
+<p class="container notice{% if category == 'error' %} notice-error{% endif %}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>
+{% endfor %}
+{% endblock %}

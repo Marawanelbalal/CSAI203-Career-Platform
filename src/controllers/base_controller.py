@@ -19,6 +19,8 @@ def load_session() -> None:
         session.clear()
         return
     g.user = user
+    if session.get("user_id") != user["id"]:
+        session["user_id"] = user["id"]
 
 
 def start_session(account_id: int, version: int) -> None:
@@ -45,9 +47,10 @@ class BaseController:
         return g.user
 
     @staticmethod
-    def requireRole(*roles: str):
+    def requireRole(*roles: str | list[str] | tuple[str, ...]):
         user = BaseController.requireLogin()
-        if user["role"] not in roles:
+        allowed = roles[0] if len(roles) == 1 and isinstance(roles[0], (list, tuple)) else roles
+        if user["role"] not in allowed:
             BaseController.deny()
         return user
 
@@ -79,5 +82,5 @@ class BaseController:
         abort(403)
 
     @staticmethod
-    def render(template: str, **context):
-        return render_template(template, **context)
+    def render(template: str, context: dict | None = None, **values):
+        return render_template(template, **((context or {}) | values))

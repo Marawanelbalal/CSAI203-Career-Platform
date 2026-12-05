@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Find opportunities{% endblock %}
 {% block content %}
-<main class="container">
+<div class="container">
   <h1>Find opportunities</h1>
   <form method="get" action="{{ url_for('listing_search.search') }}" class="filter-grid">
     <div><label for="q">Keyword</label><input id="q" name="q" value="{{ query }}" placeholder="Title, company, or skill"></div>
@@ -30,5 +30,5 @@
     {% if result.page < result.pages %}<a href="{{ url_for('listing_search.search', q=query, page=result.page+1, sort=sort, **filters) }}">Next</a>{% endif %}
   </nav>
   {% else %}<p class="empty-state">No opportunities match these filters. Try a broader search or clear the filters.</p>{% endif %}
-</main>
+</div>
 {% endblock %}

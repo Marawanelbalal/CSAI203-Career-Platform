@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% block title %}My resumes{% endblock %}
 {% block content %}
-<main class="container">
+<div class="container">
   <h1>My resumes</h1>
   <p>{{ resumes|length }} of {{ limit }} resumes stored. PDF or DOCX, up to 5 MB each.</p>
   <form method="post" enctype="multipart/form-data" class="form-card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="action" value="upload">
     <label for="resume">Upload a resume</label>
     <input id="resume" name="resume" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required>
@@ -18,11 +19,11 @@
       <td>{{ resume.name }}</td><td>{{ resume.created_at }}</td><td>{{ (resume.size_bytes / 1024)|round|int }} KB</td>
       <td>{% if resume.is_default %}<span class="badge">Default</span>{% else %}No{% endif %}</td>
       <td class="actions">
-        {% if not resume.is_default %}<form method="post"><input type="hidden" name="action" value="default"><input type="hidden" name="resume_id" value="{{ resume.id }}"><button type="submit">Set default</button></form>{% endif %}
-        <form method="post" onsubmit="return confirm('Delete this resume? Existing application snapshots are kept.');"><input type="hidden" name="action" value="delete"><input type="hidden" name="resume_id" value="{{ resume.id }}"><button class="button-danger" type="submit">Delete</button></form>
+        {% if not resume.is_default %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="default"><input type="hidden" name="resume_id" value="{{ resume.id }}"><button type="submit">Set default</button></form>{% endif %}
+        <form method="post" onsubmit="return confirm('Delete this resume? Existing application snapshots are kept.');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="resume_id" value="{{ resume.id }}"><button class="button-danger" type="submit">Delete</button></form>
       </td>
     </tr>{% endfor %}</tbody>
   </table></div>
   {% else %}<p class="empty-state">You have not uploaded a resume yet.</p>{% endif %}
-</main>
+</div>
 {% endblock %}
