@@ -9,6 +9,8 @@ RUN uv sync --locked --no-dev
 
 COPY src/ src/
 COPY wsgi.py ./
+COPY deployment/schema.sql deployment/
+RUN install -d -o 10001 -g 10001 -m 0700 /app/instance
 
 USER 10001:10001
 EXPOSE 8000
