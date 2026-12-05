@@ -1,1 +1,53 @@
-# recruiter_review.html: to be done by Nezar Muhammad
+{% extends "base.html" %}
+{% block title %}Review recruiter{% endblock %}
+{% block main_class %}profile-page{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+<style>
+  .profile-fields dt { font-weight: 700; }
+  .profile-fields dd { margin: 0.2rem 0 0; overflow-wrap: anywhere; }
+</style>
+{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('approval.pending') }}">← Back to pending recruiters</a>
+<h1>Review {{ recruiter.full_name }}</h1>
+<p class="intro">Check that the company and contact details are genuine before approving.</p>
+<section class="portal-panel" aria-labelledby="account-title">
+  <h2 id="account-title">Recruiter account</h2>
+  <dl class="profile-fields">
+    <div><dt>Name</dt><dd>{{ recruiter.full_name }}</dd></div>
+    <div><dt>Login email</dt><dd>{{ recruiter.email }}</dd></div>
+    <div><dt>Registered</dt><dd>{{ recruiter.registered_display }}</dd></div>
+  </dl>
+</section>
+<section class="portal-panel" aria-labelledby="company-title">
+  <h2 id="company-title">Company</h2>
+  <dl class="profile-fields">
+    <div><dt>Company name</dt><dd>{{ recruiter.company_name or 'Not provided' }}</dd></div>
+    <div><dt>Industry</dt><dd>{{ recruiter.industry or 'Not provided' }}</dd></div>
+    <div><dt>Size</dt><dd>{{ recruiter.size ~ ' employees' if recruiter.size else 'Not provided' }}</dd></div>
+    <div><dt>Location</dt><dd>{{ recruiter.location or 'Not provided' }}</dd></div>
+    <div><dt>Website</dt><dd>{% if recruiter.website %}<a href="{{ recruiter.website }}" target="_blank" rel="noopener noreferrer">{{ recruiter.website }}</a>{% else %}Not provided{% endif %}</dd></div>
+    <div><dt>Contact email</dt><dd>{{ recruiter.contact_email or 'Not provided' }}</dd></div>
+  </dl>
+  <h3>Description</h3>
+  <p class="preserve-lines">{{ recruiter.description or 'Not provided' }}</p>
+</section>
+<form method="post" class="profile-form" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <section class="portal-panel" aria-labelledby="decision-title">
+    <h2 id="decision-title">Decision</h2>
+    {% if errors.get('decision') %}<p class="error" role="alert">{{ errors.decision }}</p>{% endif %}
+    <div class="field">
+      <label for="reason">Reason (required when rejecting)</label>
+      <p class="hint" id="reason-hint">The recruiter sees this reason on their dashboard.</p>
+      <textarea class="field-control" id="reason" name="reason" rows="4" maxlength="500" aria-describedby="reason-hint{% if errors.get('reason') %} reason-error{% endif %}"{% if errors.get('reason') %} aria-invalid="true"{% endif %}>{{ reason }}</textarea>
+      {% if errors.get('reason') %}<p class="error" id="reason-error">{{ errors.reason }}</p>{% endif %}
+    </div>
+  </section>
+  <div class="form-actions actions">
+    <button class="button button-secondary" type="submit" name="decision" value="Rejected">Reject</button>
+    <button class="button" type="submit" name="decision" value="Approved">Approve</button>
+  </div>
+</form>
+{% endblock %}

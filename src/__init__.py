@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from flask import Flask, request
 
 from src.config import session_config
+from src.controllers.approval_controller import approval  
 from src.controllers.auth_controller import auth
 from src.controllers.base_controller import csrf_token, load_session
 from src.controllers.profile_controller import profile
@@ -25,7 +26,8 @@ def create_app(config: dict | None = None) -> Flask:
     app.extensions["database"] = database
     app.register_blueprint(auth)
     app.register_blueprint(profile)
-    app.register_blueprint(listing)     
+    app.register_blueprint(listing) 
+    app.register_blueprint(approval)     
     app.before_request(load_session)
     register_rabie_blueprints(app)
     app.jinja_env.globals["csrf_token"] = csrf_token
