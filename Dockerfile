@@ -9,7 +9,7 @@ RUN uv sync --locked --no-dev
 
 COPY src/ src/
 COPY wsgi.py ./
-COPY deployment/schema.sql deployment/
+COPY deployment/schema.sql deployment/seed.py deployment/
 RUN install -d -o 10001 -g 10001 -m 0700 /app/instance
 
 USER 10001:10001

@@ -57,6 +57,7 @@ For resumes and application snapshots, validate uploads and authorize downloads 
 
 ## Project documents
 
+- [Run and role guide](Docs/User_Guide.md) — setup plus Student, Recruiter, and Administrator walkthroughs
 - [Submitted SRS](Docs/CSAI203_SRS_Team00_202402293.pdf)
 - [Design](Docs/CSAI203_Design_Team00_202402293.pdf)
 - [Phase 4 traceability report](Docs/Phase4_Traceability_Report.md)
