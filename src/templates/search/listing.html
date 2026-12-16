@@ -9,7 +9,20 @@
     <h2>Description</h2><p class="preserve-lines">{{ listing.description }}</p>
     <h2>Requirements</h2><p class="preserve-lines">{{ listing.requirements }}</p>
     <h2>Skills</h2><p>{{ listing.skills }}</p>
-    <a class="button" href="{{ url_for('applications.apply', listing_id=listing.id) }}">Apply</a>
+    <div class="actions">
+      <a class="button" href="{{ url_for('applications.apply', listing_id=listing.id) }}">Apply</a>
+      {% if saved %}
+      <form method="post" action="{{ url_for('saved.remove', listing_id=listing.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="button button-secondary" type="submit">Remove from saved</button>
+      </form>
+      {% else %}
+      <form method="post" action="{{ url_for('saved.save', listing_id=listing.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="button button-secondary" type="submit">Save listing</button>
+      </form>
+      {% endif %}
+    </div>
   </article>
 </div>
 {% endblock %}

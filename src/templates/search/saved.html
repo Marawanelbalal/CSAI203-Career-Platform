@@ -1,1 +1,21 @@
-# saved.html: to be done by Marawan Abdulrahim
+{% extends "base.html" %}
+{% block title %}Saved listings{% endblock %}
+{% block content %}
+<div class="container">
+  <h1>Saved listings</h1>
+  <p>Listings you saved stay here across sessions until you remove them.</p>
+  {% if saved %}<section class="listing-grid" aria-label="Saved listings">
+    {% for listing in saved %}<article class="card">
+      <h2>{% if listing.available %}<a href="{{ url_for('listing_search.detail', listing_id=listing.id) }}">{{ listing.title }}</a>{% else %}{{ listing.title }}{% endif %}</h2>
+      <p>{{ listing.company_name }} · {{ listing.location }} · {{ listing.mode }}</p>
+      <p>{{ listing.kind }} · Deadline {{ listing.deadline_display }}</p>
+      <p>{% if listing.available %}<span class="badge">Open</span>{% else %}<span class="badge">No longer open</span>{% endif %} · Saved {{ listing.saved_display }}</p>
+      <form method="post" action="{{ url_for('saved.remove', listing_id=listing.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="button button-secondary" type="submit">Remove from saved</button>
+      </form>
+    </article>{% endfor %}
+  </section>{% else %}<p class="empty-state">You have not saved any listings yet. Open a listing and choose Save listing to keep it here.</p>{% endif %}
+  <p><a href="{{ url_for('listing_search.search') }}">Back to search</a></p>
+</div>
+{% endblock %}
