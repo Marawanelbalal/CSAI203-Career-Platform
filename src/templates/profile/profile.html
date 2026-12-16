@@ -16,14 +16,14 @@
   <section class="portal-panel" aria-labelledby="details-title">
     <h2 id="details-title">Personal and academic details</h2>
     <div class="profile-fields">
-    {% for name, label, mode in [
-      ('full_name', 'Full name', 'text'), ('university', 'University', 'text'),
-      ('major', 'Major', 'text'), ('graduation_year', 'Expected graduation year', 'numeric'),
-      ('phone', 'Phone', 'tel'), ('gpa', 'GPA (optional, 0.00 to 4.00)', 'decimal')
+    {% for name, label, mode, limit in [
+      ('full_name', 'Full name', 'text', 100), ('university', 'University', 'text', 100),
+      ('major', 'Major', 'text', 100), ('graduation_year', 'Expected graduation year', 'numeric', 4),
+      ('phone', 'Phone', 'tel', 16), ('gpa', 'GPA (optional, 0.00 to 4.00)', 'decimal', 4)
     ] %}
       <div class="field">
         <label for="{{ name }}">{{ label }}</label>
-        <input class="field-control" id="{{ name }}" name="{{ name }}" inputmode="{{ mode }}" value="{{ values[name] if values[name] is not none else '' }}"{% if name == 'full_name' %} required autocomplete="name"{% elif name == 'phone' %} autocomplete="tel"{% endif %}{% if errors.get(name) %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+        <input class="field-control" id="{{ name }}" name="{{ name }}" inputmode="{{ mode }}" maxlength="{{ limit }}" value="{{ values[name] if values[name] is not none else '' }}"{% if name == 'full_name' %} required minlength="2" autocomplete="name"{% elif name == 'graduation_year' %} minlength="4" pattern="[0-9]{4}"{% elif name == 'phone' %} pattern="\+?[0-9]{7,15}" autocomplete="tel"{% endif %}{% if errors.get(name) %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
         {% if errors.get(name) %}<p class="error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}
       </div>
     {% endfor %}
@@ -33,15 +33,17 @@
     <h2 id="about-title">About you</h2>
     <div class="field">
       <label for="bio">Bio</label>
-      <textarea class="field-control" id="bio" name="bio" rows="4">{{ values.bio or '' }}</textarea>
+      <textarea class="field-control" id="bio" name="bio" rows="4" maxlength="1000"{% if errors.get('bio') %} aria-invalid="true" aria-describedby="bio-error"{% endif %}>{{ values.bio or '' }}</textarea>
+      {% if errors.get('bio') %}<p class="error" id="bio-error">{{ errors.bio }}</p>{% endif %}
     </div>
     <div class="field">
       <label for="skills">Skills</label>
       <p class="hint" id="skills-help">Separate skills with commas, for example Python, SQL, and project planning.</p>
       <div class="skill-input">
-        <input class="field-control" id="skills" name="skills" autocomplete="off" aria-describedby="skills-help" value="{{ values.skills or '' }}">
+        <input class="field-control" id="skills" name="skills" autocomplete="off" maxlength="500" aria-describedby="skills-help{% if errors.get('skills') %} skills-error{% endif %}" value="{{ values.skills or '' }}"{% if errors.get('skills') %} aria-invalid="true"{% endif %}>
         <button class="button button-secondary" type="button" id="add-skill" hidden>Add skill</button>
       </div>
+      {% if errors.get('skills') %}<p class="error" id="skills-error">{{ errors.skills }}</p>{% endif %}
       <ul class="skill-list" id="skill-list" aria-label="Skills added"></ul>
       <span class="visually-hidden" id="skill-status" role="status"></span>
     </div>

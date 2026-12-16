@@ -151,6 +151,8 @@ class Application:
         if len(questions) != len(answers) or any(not answer for answer in answers):
             if questions or answers:
                 raise ApplicationError("Answer every screening question.")
+        if any(len(answer) > 2000 for answer in answers):
+            raise ApplicationError("Each answer must be 2,000 characters or fewer.")
 
     @classmethod
     def withdraw(cls, student_id: int, application_id: int) -> None:
@@ -186,6 +188,8 @@ class Application:
         note = (comment or "").strip()
         if status == "Rejected" and not note:
             raise ApplicationError("A comment is required when rejecting an application.")
+        if len(note) > 500:
+            raise ApplicationError("Comments must be 500 characters or fewer.")
 
         database = _database()
         with database.transaction() as connection:

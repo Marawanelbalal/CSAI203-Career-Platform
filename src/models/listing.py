@@ -1,7 +1,9 @@
 from datetime import UTC, datetime
+import re
 from zoneinfo import ZoneInfo
 
 from src.models import screening_question
+from src.models.validation import label_error, text_error
 from src.services.database import Database
 
 CAIRO = ZoneInfo("Africa/Cairo")
@@ -11,8 +13,9 @@ LISTING_FIELDS = (
 KINDS = ("Internship", "Job")
 MODES = ("On-site", "Remote", "Hybrid")
 TEXT_LIMITS = {
-    "title": 120, "description": 5000, "requirements": 3000, "skills": 500, "field": 80, "location": 120, "pay": 80,
+    "title": 150, "description": 5000, "requirements": 5000, "skills": 500, "field": 80, "location": 120, "pay": 80,
 }
+TITLE_MIN = 5
 MAX_OPENINGS = 1000
 
 
@@ -38,12 +41,27 @@ def validate_listing(fields: dict[str, str]) -> tuple[dict, dict[str, str]]:
         elif len(values[field]) > limit:
             errors[field] = f"Use {limit} characters or fewer."
 
+    title_message = label_error(
+        values["title"], "the title", min_length=TITLE_MIN, max_length=TEXT_LIMITS["title"], required=False
+    )
+    if title_message:
+        errors["title"] = title_message
+    for field in ("description", "requirements", "skills", "field", "location", "pay"):
+        if field in errors or not values[field]:
+            continue
+        if field in ("description", "requirements"):
+            message = text_error(values[field], f"the {field}", max_length=TEXT_LIMITS[field], require_letter=True)
+        else:
+            message = label_error(values[field], f"the {field}", max_length=TEXT_LIMITS[field], required=False)
+        if message:
+            errors[field] = message
+
     if values["kind"] not in KINDS:
         errors["kind"] = "Choose Internship or Job."
     if values["mode"] not in MODES:
         errors["mode"] = "Choose On-site, Remote, or Hybrid."
 
-    if not values["openings"].isdigit() or not 1 <= int(values["openings"]) <= MAX_OPENINGS:
+    if not re.fullmatch(r"[0-9]+", values["openings"]) or not 1 <= int(values["openings"]) <= MAX_OPENINGS:
         errors["openings"] = f"Enter a whole number from 1 to {MAX_OPENINGS}."
 
     deadline = parse_deadline(values["deadline"])

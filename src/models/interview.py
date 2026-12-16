@@ -41,6 +41,8 @@ class Interview:
         note = (comment or "").strip()
         if response == "Reschedule requested" and not note:
             raise InterviewError("Add a comment when requesting a reschedule.")
+        if len(note) > 500:
+            raise InterviewError("Comments must be 500 characters or fewer.")
         db = current_app.extensions["database"]
         with db.transaction() as connection:
             row = connection.execute(
