@@ -3,16 +3,18 @@ from pathlib import Path
 
 import click
 from dotenv import load_dotenv
-from flask import Flask, request
+from flask import Flask, g, request
 
 from src.config import session_config
 from src.controllers.approval_controller import approval  
 from src.controllers.auth_controller import auth
 from src.controllers.base_controller import csrf_token, load_session
+from src.controllers.notification_controller import bp as notifications
 from src.controllers.profile_controller import profile
 from src.controllers.listing_controller import listing  
 from src.controllers.rabie_routes import register_rabie_blueprints
 from src.controllers.saved_controller import bp as saved
+from src.models.notification import Notification
 from src.services.database import Database
 
 
@@ -30,9 +32,17 @@ def create_app(config: dict | None = None) -> Flask:
     app.register_blueprint(listing) 
     app.register_blueprint(approval)     
     app.register_blueprint(saved)
+    app.register_blueprint(notifications)
     app.before_request(load_session)
     register_rabie_blueprints(app)
     app.jinja_env.globals["csrf_token"] = csrf_token
+
+    @app.context_processor
+    def inject_unread_notifications() -> dict[str, int]:
+        user = getattr(g, "user", None)
+        if user is None:
+            return {"unread_notifications": 0}
+        return {"unread_notifications": Notification.unread_count(user["id"])}
 
     @app.after_request
     def prevent_page_caching(response):

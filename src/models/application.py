@@ -11,6 +11,7 @@ from flask import current_app
 from src.models.application_answer import ApplicationAnswer
 from src.models.status_history_entry import StatusHistoryEntry
 from src.services.file_store import FileStore
+from src.services.notification_service import NotificationService
 from src.models.time_utils import format_cairo
 
 STATUSES = (
@@ -44,11 +45,7 @@ def _database():
 class Application:
     @staticmethod
     def _notify(connection: Any, recipient_id: int, event_key: str, message: str) -> None:
-        connection.execute(
-            "INSERT OR IGNORE INTO notifications(recipient_id, event_key, message, created_at) "
-            "VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
-            (recipient_id, event_key, message),
-        )
+        NotificationService.notify(connection, recipient_id, event_key, message)
 
     @classmethod
     def submit(

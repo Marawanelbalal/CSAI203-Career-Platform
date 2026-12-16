@@ -31,6 +31,7 @@
       {% elif g.user.role == 'Administrator' %}
       <a href="{{ url_for('approval.pending') }}"{% if request.blueprint == 'approval' %} aria-current="page"{% endif %}>Pending recruiters</a>
       {% endif %}
+      <a href="{{ url_for('notifications.inbox') }}"{% if request.blueprint == 'notifications' %} aria-current="page"{% endif %}>Notifications{% if unread_notifications %} <span class="badge" aria-label="{{ unread_notifications }} unread">{{ unread_notifications }}</span>{% endif %}</a>
       <form method="post" action="{{ url_for('auth.logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="button button-secondary" type="submit">Log out</button>
