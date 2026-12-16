@@ -1,1 +1,44 @@
-# statistics.html: to be done by Marawan Abdulrahim
+{% extends "base.html" %}
+{% block title %}Platform statistics{% endblock %}
+{% block content %}
+<div class="container">
+  <h1>Platform statistics</h1>
+  {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+  <form method="get" action="{{ url_for('reports.index') }}" class="range-form">
+    <div><label for="start">Start date (Cairo)</label><input id="start" name="start" type="date" value="{{ start }}"></div>
+    <div><label for="end">End date (Cairo)</label><input id="end" name="end" type="date" value="{{ end }}"></div>
+    <div class="actions"><button type="submit">Show statistics</button><a class="button button-secondary" href="{{ url_for('reports.export', start=start, end=end) }}">Export CSV</a></div>
+  </form>
+  {% if report %}
+  <p>Selected range: {{ report.start }} to {{ report.end }} (Africa/Cairo). <a href="{{ url_for('reports.index') }}">Reset to the last 30 days</a></p>
+  <h2>Overview</h2>
+  <section class="stat-grid" aria-label="Overview figures">
+    <div class="stat-card"><strong>{{ report.total_users }}</strong>Users created</div>
+    <div class="stat-card"><strong>{{ report.active_listings }}</strong>Active listings (current)</div>
+    <div class="stat-card"><strong>{{ report.total_applications }}</strong>Applications submitted</div>
+    <div class="stat-card"><strong>{{ report.scheduled_interviews }}</strong>Scheduled interviews</div>
+  </section>
+  <h2>Users by role</h2>
+  <div class="table-wrap"><table>
+    <caption>Accounts created in the selected range</caption>
+    <thead><tr><th scope="col">Role</th><th scope="col">Users</th></tr></thead>
+    <tbody>{% for row in report.users_by_role %}<tr><td>{{ row.role }}</td><td>{{ row.total }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <h2>Applications by status</h2>
+  <div class="table-wrap"><table>
+    <caption>Applications submitted in the selected range</caption>
+    <thead><tr><th scope="col">Status</th><th scope="col">Applications</th></tr></thead>
+    <tbody>{% for row in report.applications_by_status %}<tr><td>{{ row.status }}</td><td>{{ row.total }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <h2>Applications per listing</h2>
+  {% if report.applications_per_listing %}
+  <div class="table-wrap"><table>
+    <caption>Up to {{ report.applications_per_listing|length }} listings with applications submitted in the selected range</caption>
+    <thead><tr><th scope="col">Listing</th><th scope="col">Company</th><th scope="col">Applications</th></tr></thead>
+    <tbody>{% for row in report.applications_per_listing %}<tr><td>{{ row.title }}</td><td>{{ row.company_name }}</td><td>{{ row.total }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty-state">No applications were submitted to any listing in this range.</p>{% endif %}
+  <p>Notes: Active listings and scheduled interviews are current snapshots, so the date range does not limit them. Scheduled interviews counts upcoming interview slots that were not canceled or declined.</p>
+  {% endif %}
+</div>
+{% endblock %}
