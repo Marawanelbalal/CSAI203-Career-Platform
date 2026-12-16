@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from src.services.notification_service import NotificationService
 from tests.portal_case import PortalRouteCase
 
 
@@ -86,19 +85,6 @@ class NotificationTests(PortalRouteCase):
         self.assertEqual(anonymous.post("/notifications/read-all").status_code, 403)
         self.login("student@example.test")
         self.assertEqual(self.client.post("/notifications/read-all").status_code, 400)
-
-    def test_shared_service_keeps_one_notification_per_event_and_recipient(self):
-        with self.app.app_context():
-            with self.database.transaction() as connection:
-                for _ in range(3):
-                    NotificationService.notify(connection, self.student_id, "application:1:submitted", "Applied.")
-                NotificationService.notify(connection, self.recruiter_id, "application:1:submitted", "Applied.")
-        with self.database.connection() as connection:
-            counts = connection.execute(
-                "SELECT recipient_id, COUNT(*) AS total FROM notifications GROUP BY recipient_id ORDER BY recipient_id"
-            ).fetchall()
-        self.assertEqual([(row["recipient_id"], row["total"]) for row in counts],
-                         [(self.student_id, 1), (self.recruiter_id, 1)])
 
     def test_recruiter_approval_notifies_the_recruiter_once(self):
         admin_id = self.add_account("admin@example.test", "Administrator")

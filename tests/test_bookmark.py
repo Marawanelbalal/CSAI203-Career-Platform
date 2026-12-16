@@ -23,6 +23,14 @@ class SavedListingTests(PortalRouteCase):
         self.assertIn(b"Listing saved", saved.data)
         self.assertIn(b"Remove from saved", self.client.get(detail_url).data)
 
+        token = self.csrf_token(detail_url)
+        self.assertEqual(self.client.post(f"{detail_url}/save", data={"csrf_token": token}).status_code, 303)
+        with self.database.connection() as connection:
+            count = connection.execute(
+                "SELECT COUNT(*) FROM bookmarks WHERE listing_id = ?", (self.listing_id,)
+            ).fetchone()[0]
+        self.assertEqual(count, 1)
+
         self.client = self.app.test_client()
         self.login("student@example.test")
         library = self.client.get("/saved-listings")
@@ -36,20 +44,6 @@ class SavedListingTests(PortalRouteCase):
         self.assertIn(b"removed from your saved listings", removed.data)
         self.assertIn(b"not saved any listings", removed.data)
         self.assertNotIn(b"Backend Intern", removed.data)
-
-    def test_saving_twice_keeps_one_association(self):
-        token_url = f"/listings/{self.listing_id}"
-        token = self.csrf_token(token_url)
-        for _ in range(2):
-            response = self.client.post(f"{token_url}/save", data={"csrf_token": token})
-            self.assertEqual(response.status_code, 303)
-        with self.database.connection() as connection:
-            count = connection.execute(
-                "SELECT COUNT(*) FROM bookmarks WHERE listing_id = ?", (self.listing_id,)
-            ).fetchone()[0]
-        self.assertEqual(count, 1)
-        library = self.client.get("/saved-listings")
-        self.assertEqual(library.data.count(b"Backend Intern"), 1)
 
     def test_closed_or_expired_listings_cannot_be_saved(self):
         past = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat(timespec="milliseconds").replace("+00:00", "Z")

@@ -23,14 +23,12 @@ class StatisticsError(ValueError):
 
 
 def default_range(today: date | None = None) -> tuple[str, str]:
-    """Return the last 30 Cairo calendar days, inclusive, as ISO dates."""
     end = today or datetime.now(CAIRO).date()
     start = end - timedelta(days=DEFAULT_DAYS - 1)
     return start.isoformat(), end.isoformat()
 
 
 def parse_range(start: str, end: str) -> tuple[date, date]:
-    """Validate the selected Cairo calendar dates; empty values select the default range."""
     start, end = (start or "").strip(), (end or "").strip()
     if not start and not end:
         default_start, default_end = default_range()
@@ -47,7 +45,6 @@ def parse_range(start: str, end: str) -> tuple[date, date]:
 
 
 def _utc_bounds(first: date, last: date) -> tuple[str, str]:
-    """Convert Cairo calendar days to half-open UTC timestamp bounds."""
     start = datetime.combine(first, time.min, tzinfo=CAIRO).astimezone(timezone.utc)
     after = datetime.combine(last + timedelta(days=1), time.min, tzinfo=CAIRO).astimezone(timezone.utc)
     return (

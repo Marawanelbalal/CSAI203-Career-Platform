@@ -19,7 +19,6 @@ class NotificationError(ValueError):
 class Notification:
     @staticmethod
     def inbox(recipient_id: int) -> list[dict[str, Any]]:
-        """Return the recipient's notifications from the last 90 days, newest first."""
         database = current_app.extensions["database"]
         with database.connection() as connection:
             rows = connection.execute(
@@ -38,7 +37,6 @@ class Notification:
 
     @staticmethod
     def unread_count(recipient_id: int) -> int:
-        """Count unread notifications still inside the 90-day inbox window."""
         database = current_app.extensions["database"]
         with database.connection() as connection:
             row = connection.execute(
@@ -50,7 +48,6 @@ class Notification:
 
     @staticmethod
     def mark_read(recipient_id: int, notification_id: int) -> bool:
-        """Mark one of the recipient's notifications read; False if it is not theirs."""
         database = current_app.extensions["database"]
         with database.transaction() as connection:
             updated = connection.execute(
@@ -68,7 +65,6 @@ class Notification:
 
     @staticmethod
     def mark_all_read(recipient_id: int) -> int:
-        """Mark every unread notification for the recipient read and return the count changed."""
         database = current_app.extensions["database"]
         with database.transaction() as connection:
             updated = connection.execute(

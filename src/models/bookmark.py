@@ -16,7 +16,6 @@ class BookmarkError(ValueError):
 class Bookmark:
     @staticmethod
     def save(student_id: int, listing_id: int) -> None:
-        """Save an open listing once; saving the same listing again is harmless."""
         database = current_app.extensions["database"]
         with database.transaction() as connection:
             listing = connection.execute(
@@ -33,7 +32,6 @@ class Bookmark:
 
     @staticmethod
     def remove(student_id: int, listing_id: int) -> None:
-        """Remove a saved association; removing a missing association is harmless."""
         database = current_app.extensions["database"]
         with database.transaction() as connection:
             connection.execute(
@@ -53,7 +51,6 @@ class Bookmark:
 
     @staticmethod
     def for_student(student_id: int) -> list[dict[str, Any]]:
-        """Return saved listings newest first, marking whether each is still open."""
         database = current_app.extensions["database"]
         with database.connection() as connection:
             rows = connection.execute(

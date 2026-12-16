@@ -47,7 +47,6 @@ class PortalRouteCase(unittest.TestCase):
         )
 
     def add_account(self, email: str, role: str, *, full_name: str | None = None) -> int:
-        """Insert an account directly for roles the signup form cannot create."""
         password_hash = bcrypt.hashpw(self.password.encode(), bcrypt.gensalt(rounds=4)).decode()
         with self.database.transaction() as connection:
             cursor = connection.execute(
