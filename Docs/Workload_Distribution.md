@@ -142,3 +142,50 @@ These rules are taken from the course project requirements. The team follows the
 21. **Phase 4 minimum:** the 10 requirements in Section 2, each with frontend and backend, plus the structured report and merged branches.
 22. **Phase 5 minimum:** the remaining 10 requirements in Section 3, the 5 NFRs with test evidence, 12 or more unit tests, the Dockerfile, the GitHub Actions workflow, and the final report.
 23. **Early work on Phase 5 is welcome.** Finishing your Phase 5 part before the Phase 4 deadline is not a problem.
+
+---
+
+## 5. Bonus workload (planned, 5 marks)
+
+Each member leads two claims and one PDF. Rabie takes the extra requirement because FR-21 and FR-22 also implement both patterns for claim 1D. Marawan handles CI and packaging, and Nezar handles coverage evidence and the design diagrams.
+
+| Member | Phase 4 + 5 FRs | Bonus FRs | Total FRs | Claim leads | PDF |
+|---|---:|---|---:|---|---|
+| Marawan | 6 | FR-23, FR-25 | 8 | 1B, 1C | Bonus report |
+| Rabie | 7 | FR-21, FR-22 | 9 | 1D, 2 | SRS v2 |
+| Nezar | 7 | FR-24 | 8 | 1A, 3 | Design v2 |
+
+### 5.1 Claims and branches
+
+Each lead coordinates the work and collects evidence for the claim. Use the feature branches in Section 5.2 for claims 1D and 2. Open PRs into `main` and keep all branches after merging.
+
+| Claim | Marks | Lead | Branch and deliverable |
+|---|---:|---|---|
+| 1A — Flask Blueprints | 0.5 | Nezar | `bonus/blueprints`: check domain registration for existing and new routes and show it in the design diagrams. |
+| 1B — Application factory | 1.0 | Marawan | `bonus/app-factory`: add Development, Testing and Production configurations and verify that test apps isolate databases and private files. |
+| 1C — Repository pattern | 1.0 | Marawan | `bonus/repositories`: coordinate moving SQL and private file access into repositories. Rabie handles student workflows, Nezar recruiter and moderation workflows, and Marawan accounts and shared services. Preserve transactions across repositories. |
+| 1D — Two additional patterns | 0.5 | Rabie | Use Strategy for the two FR-21 rankings and Adapter for the FR-22 calendar export. Document why each pattern fits. |
+| 2 — Requirements evolution | 1.0 | Rabie | Coordinate FR-21–25, at least four new unit tests across those features, and the SRS and design updates below. |
+| 3 — Flask integration and coverage | 1.0 | Nezar | `bonus/http-coverage`: coordinate HTTP tests with `app.test_client()`. Marawan configures GitHub Actions to enforce 80% statement coverage separately for `src/controllers` and `src/repositories` using `pytest-cov`. |
+
+### 5.2 New functional requirements
+
+| Requirement | Owner | Branch | Acceptance check |
+|---|---|---|---|
+| FR-21 Listing recommendations | Rabie | `bonus/fr-21-recommendations` | Students can rank the same open listings by skill match or deadline. Both rankings exclude closed, expired and removed listings. |
+| FR-22 Interview calendar download | Rabie | `bonus/fr-22-calendar` | Only the invited student can download the event. Its start, duration and location or meeting link match the interview. |
+| FR-23 Application history CSV export | Marawan | `bonus/fr-23-history-export` | The CSV contains only the signed-in student's history, with statuses and timestamps in chronological order. |
+| FR-24 Private applicant notes | Nezar | `bonus/fr-24-applicant-notes` | A note on an applicant persists after reload. Only the recruiter who owns the listing can access it. |
+| FR-25 Student listing reports | Marawan | `bonus/fr-25-listing-reports` | A student submits a reason and an administrator reviews it in a queue. Reporting alone does not remove the listing. |
+
+### 5.3 Documents, evidence and submission
+
+Use `bonus/documentation` for the documents. Each feature owner writes the unit and HTTP checks for their features and supplies the route, test reference and PR link. Each member writes the trade-offs for their two claims.
+
+| Deliverable | Owner | Work to submit |
+|---|---|---|
+| SRS v2 | Rabie | Retain FR-01–20 and add FR-21–25. Draw the student use cases (FR-21–23). Nezar supplies the recruiter and moderation diagram (FR-24–25). Include IEEE descriptions for both groups. |
+| Design v2 | Nezar | Update the Phase 3 class and sequence diagrams and add at least one new sequence diagram showing how the bonus features use the factory, Blueprints, repositories and patterns. |
+| Coverage evidence | Nezar | Capture the passing GitHub Actions run, including both coverage percentages, and give Marawan the screenshot, run link and summary. |
+| Bonus report | Marawan | Assemble the six-claim checklist, architectural trade-offs, updated diagrams and coverage evidence. Link each claim to its implementation and verification. |
+| Bonus ZIP and Moodle upload | Marawan | Record the merged commit, package the Flask source, tests and three PDFs with official covers, and upload to the dedicated bonus assignment. Keep bonus reports and v2 documents out of the Phase 5 archive. |
