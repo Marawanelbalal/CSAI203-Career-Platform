@@ -18,7 +18,7 @@
     <div class="profile-fields">
       <div class="field">
         <label for="title">Title</label>
-        <input class="field-control" id="title" name="title" maxlength="120" value="{{ values.title or '' }}" required{{ invalid('title') }}>
+        <input class="field-control" id="title" name="title" minlength="5" maxlength="150" value="{{ values.title or '' }}" required{{ invalid('title') }}>
         {{ error_for('title') }}
       </div>
       <div class="field">
@@ -71,7 +71,7 @@
     </div>
     <div class="field">
       <label for="requirements">Requirements</label>
-      <textarea class="field-control" id="requirements" name="requirements" rows="4" maxlength="3000" required{{ invalid('requirements') }}>{{ values.requirements or '' }}</textarea>
+      <textarea class="field-control" id="requirements" name="requirements" rows="4" maxlength="5000" required{{ invalid('requirements') }}>{{ values.requirements or '' }}</textarea>
       {{ error_for('requirements') }}
     </div>
     <div class="field">

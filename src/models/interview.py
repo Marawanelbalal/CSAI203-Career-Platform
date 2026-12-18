@@ -8,6 +8,7 @@ from uuid import uuid4
 from flask import current_app
 
 from src.models.time_utils import format_cairo
+from src.services.notification_service import NotificationService
 
 
 class InterviewError(ValueError):
@@ -40,6 +41,8 @@ class Interview:
         note = (comment or "").strip()
         if response == "Reschedule requested" and not note:
             raise InterviewError("Add a comment when requesting a reschedule.")
+        if len(note) > 500:
+            raise InterviewError("Comments must be 500 characters or fewer.")
         db = current_app.extensions["database"]
         with db.transaction() as connection:
             row = connection.execute(
@@ -57,7 +60,9 @@ class Interview:
                 (response, note or None, interview_id),
             )
             event_key = f"interview:{interview_id}:response:{uuid4().hex}"
-            connection.execute(
-                "INSERT OR IGNORE INTO notifications(recipient_id, event_key, message, created_at) VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
-                (row["recruiter_id"], event_key, f"A student {response.lower()} the interview for listing {row['listing_id']}.")
+            NotificationService.notify(
+                connection,
+                row["recruiter_id"],
+                event_key,
+                f"A student {response.lower()} the interview for listing {row['listing_id']}.",
             )

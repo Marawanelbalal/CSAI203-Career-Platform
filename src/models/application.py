@@ -11,6 +11,7 @@ from flask import current_app
 from src.models.application_answer import ApplicationAnswer
 from src.models.status_history_entry import StatusHistoryEntry
 from src.services.file_store import FileStore
+from src.services.notification_service import NotificationService
 from src.models.time_utils import format_cairo
 
 STATUSES = (
@@ -44,11 +45,7 @@ def _database():
 class Application:
     @staticmethod
     def _notify(connection: Any, recipient_id: int, event_key: str, message: str) -> None:
-        connection.execute(
-            "INSERT OR IGNORE INTO notifications(recipient_id, event_key, message, created_at) "
-            "VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
-            (recipient_id, event_key, message),
-        )
+        NotificationService.notify(connection, recipient_id, event_key, message)
 
     @classmethod
     def submit(
@@ -154,6 +151,8 @@ class Application:
         if len(questions) != len(answers) or any(not answer for answer in answers):
             if questions or answers:
                 raise ApplicationError("Answer every screening question.")
+        if any(len(answer) > 2000 for answer in answers):
+            raise ApplicationError("Each answer must be 2,000 characters or fewer.")
 
     @classmethod
     def withdraw(cls, student_id: int, application_id: int) -> None:
@@ -189,6 +188,8 @@ class Application:
         note = (comment or "").strip()
         if status == "Rejected" and not note:
             raise ApplicationError("A comment is required when rejecting an application.")
+        if len(note) > 500:
+            raise ApplicationError("Comments must be 500 characters or fewer.")
 
         database = _database()
         with database.transaction() as connection:

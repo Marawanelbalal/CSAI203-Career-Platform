@@ -4,6 +4,7 @@ from flask import Blueprint, request
 from flask.views import MethodView
 
 from src.controllers.base_controller import BaseController
+from src.models.bookmark import Bookmark
 from src.models.listing_search import ListingSearch
 
 bp = Blueprint("listing_search", __name__)
@@ -27,12 +28,14 @@ class SearchController(BaseController, MethodView):
 
 class ListingDetailController(BaseController, MethodView):
     def get(self, listing_id: int):
-        self.requireRole(["Student"])
+        student = self.requireRole(["Student"])
         listing = ListingSearch.get_open_listing(listing_id)
         if listing is None:
             from flask import abort
             abort(404)
-        return self.render("search/listing.html", {"listing": listing})
+        return self.render("search/listing.html", {
+            "listing": listing, "saved": Bookmark.is_saved(student["id"], listing_id),
+        })
 
 
 bp.add_url_rule("/listings", view_func=SearchController.as_view("search"), methods=["GET"])

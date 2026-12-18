@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 
 from src.models.time_utils import format_cairo
 from src.services.database import Database
+from src.services.notification_service import NotificationService
 
 DECISIONS = ("Approved", "Rejected")
 REASON_LIMIT = 500
@@ -69,6 +70,15 @@ def decide(database: Database, admin_id: int, recruiter_id: int, decision: str, 
             """,
             (decision, reason if decision == "Rejected" else None, admin_id, decided_at, recruiter_id),
         )
+        if updated.rowcount:
+            message = (
+                "Your recruiter account was approved. You can now publish listings."
+                if decision == "Approved"
+                else f"Your recruiter account was rejected. Reason: {reason}"
+            )
+            NotificationService.notify(
+                connection, recruiter_id, f"recruiter:{recruiter_id}:decision", message
+            )
     if not updated.rowcount:
         return None
     return {}

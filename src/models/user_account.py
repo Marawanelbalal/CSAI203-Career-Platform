@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 
 import bcrypt
 
+from src.models.validation import FULL_NAME_MAX, FULL_NAME_MIN, label_error, name_error
 from src.repositories.accounts import AccountRepository
 from src.services.database import Database
 
@@ -20,15 +21,24 @@ def register(
 ) -> int:
     email = email.strip().lower()
     full_name = full_name.strip()
-    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or len(email) > 254:
         raise RegistrationError("email", "Enter a valid email address.")
-    if not full_name:
-        raise RegistrationError("full_name", "Enter your full name.")
+    full_name_error = name_error(
+        full_name, "your full name", min_length=FULL_NAME_MIN, max_length=FULL_NAME_MAX,
+        empty_message="Enter your full name.",
+    )
+    if full_name_error:
+        raise RegistrationError("full_name", full_name_error)
     if role not in ("Student", "Recruiter"):
         raise RegistrationError("role", "Choose Student or Recruiter.")
     company_name = company_name.strip()
-    if role == "Recruiter" and not 1 <= len(company_name) <= 120:
-        raise RegistrationError("company_name", "Enter a company or affiliation name of up to 120 characters.")
+    if role == "Recruiter":
+        company_error = label_error(
+            company_name, "a company or affiliation name", max_length=150,
+            empty_message="Enter a company or affiliation name of up to 150 characters.",
+        )
+        if company_error:
+            raise RegistrationError("company_name", company_error)
     if len(password) < 8 or not any(c.isalpha() for c in password) or not any(c.isdigit() for c in password):
         raise RegistrationError("password", "Use at least eight characters with a letter and a digit.")
     password_bytes = password.encode("utf-8")

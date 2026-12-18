@@ -1,6 +1,20 @@
 from datetime import date
 from decimal import Decimal, InvalidOperation
+import re
 
+from src.models.validation import (
+    BIO_MAX,
+    FULL_NAME_MAX,
+    FULL_NAME_MIN,
+    MAJOR_MAX,
+    PHONE_MAX,
+    SKILLS_MAX,
+    UNIVERSITY_MAX,
+    label_error,
+    name_error,
+    phone_error,
+    text_error,
+)
 from src.services.database import Database
 
 PROFILE_FIELDS = ("full_name", "university", "major", "graduation_year", "phone", "skills", "bio", "gpa")
@@ -20,20 +34,48 @@ def get_profile(database: Database, account_id: int) -> dict | None:
 
 
 def update_profile(database: Database, account_id: int, fields: dict[str, str]) -> dict[str, str] | None:
-    values = {field: fields.get(field, "").strip() for field in PROFILE_FIELDS}
+    values = {field: (fields.get(field) or "").strip() for field in PROFILE_FIELDS}
     errors = {}
-    if not values["full_name"]:
-        errors["full_name"] = "Enter your full name."
+
+    full_name_error = name_error(
+        values["full_name"], "your full name", min_length=FULL_NAME_MIN,
+        max_length=FULL_NAME_MAX, empty_message="Enter your full name.",
+    )
+    if full_name_error:
+        errors["full_name"] = full_name_error
+
+    for field, label, limit in (
+        ("university", "your university", UNIVERSITY_MAX),
+        ("major", "your major", MAJOR_MAX),
+    ):
+        error = name_error(values[field], label, max_length=limit, required=False)
+        if error:
+            errors[field] = error
+
+    phone_error_message = phone_error(values["phone"])
+    if len(values["phone"]) > PHONE_MAX:
+        phone_error_message = f"Use {PHONE_MAX} characters or fewer."
+    if phone_error_message:
+        errors["phone"] = phone_error_message
+
+    skills_error = label_error(values["skills"], "skills", max_length=SKILLS_MAX, required=False)
+    if skills_error:
+        errors["skills"] = skills_error
+
+    bio_error = text_error(values["bio"], "your bio", max_length=BIO_MAX)
+    if bio_error:
+        errors["bio"] = bio_error
 
     year = None
     if values["graduation_year"]:
         current_year = date.today().year
-        try:
+        minimum_year, maximum_year = current_year - 1, current_year + 8
+        if not re.fullmatch(r"[0-9]{4}", values["graduation_year"]):
+            errors["graduation_year"] = f"Enter a four-digit year from {minimum_year} to {maximum_year}."
+        else:
             year = int(values["graduation_year"])
-            if not current_year - 15 <= year <= current_year + 10:
-                raise ValueError
-        except ValueError:
-            errors["graduation_year"] = f"Enter a year from {current_year - 15} to {current_year + 10}."
+            if not minimum_year <= year <= maximum_year:
+                errors["graduation_year"] = f"Enter a year from {minimum_year} to {maximum_year}."
 
     gpa = None
     if values["gpa"]:

@@ -16,16 +16,16 @@
   <section class="portal-panel" aria-labelledby="company-details-title">
     <h2 id="company-details-title">Company details</h2>
     <div class="profile-fields">
-    {% for name, label, type, autocomplete in [
-      ('name', 'Company name', 'text', 'organization'),
-      ('industry', 'Industry (optional)', 'text', 'off'),
-      ('location', 'Location (optional)', 'text', 'address-level2'),
-      ('website', 'Website (optional)', 'url', 'url'),
-      ('contact_email', 'Contact email (optional)', 'email', 'email')
+    {% for name, label, type, autocomplete, limit in [
+      ('name', 'Company name', 'text', 'organization', 150),
+      ('industry', 'Industry (optional)', 'text', 'off', 100),
+      ('location', 'Location (optional)', 'text', 'address-level2', 120),
+      ('website', 'Website (optional)', 'url', 'url', 200),
+      ('contact_email', 'Contact email (optional)', 'email', 'email', 254)
     ] %}
       <div class="field">
         <label for="{{ name }}">{{ label }}</label>
-        <input class="field-control" id="{{ name }}" name="{{ name }}" type="{{ type }}" autocomplete="{{ autocomplete }}" value="{{ values[name] or '' }}"{% if name == 'name' %} required{% endif %}{% if errors.get(name) %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+        <input class="field-control" id="{{ name }}" name="{{ name }}" type="{{ type }}" autocomplete="{{ autocomplete }}" maxlength="{{ limit }}" value="{{ values[name] or '' }}"{% if name == 'name' %} required{% endif %}{% if errors.get(name) %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
         {% if errors.get(name) %}<p class="error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}
       </div>
     {% endfor %}
@@ -45,7 +45,7 @@
     <h2 id="company-about-title">About the company</h2>
     <div class="field">
       <label for="description">Description (optional)</label>
-      <textarea class="field-control" id="description" name="description" rows="5"{% if errors.get('description') %} aria-invalid="true" aria-describedby="description-error"{% endif %}>{{ values.description or '' }}</textarea>
+      <textarea class="field-control" id="description" name="description" rows="5" maxlength="2000"{% if errors.get('description') %} aria-invalid="true" aria-describedby="description-error"{% endif %}>{{ values.description or '' }}</textarea>
       {% if errors.get('description') %}<p class="error" id="description-error">{{ errors.description }}</p>{% endif %}
     </div>
   </section>

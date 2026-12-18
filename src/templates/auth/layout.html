@@ -22,6 +22,7 @@
       <a href="{{ url_for('listing_search.search') }}"{% if request.blueprint == 'listing_search' %} aria-current="page"{% endif %}>Listings</a>
       <a href="{{ url_for('resumes.library') }}"{% if request.blueprint == 'resumes' %} aria-current="page"{% endif %}>Resumes</a>
       <a href="{{ url_for('applications.list') }}"{% if request.blueprint == 'applications' %} aria-current="page"{% endif %}>Applications</a>
+      <a href="{{ url_for('saved.list') }}"{% if request.blueprint == 'saved' %} aria-current="page"{% endif %}>Saved</a>
       {% elif g.user.role == 'Recruiter' and g.user.approval != 'Rejected' %}
       <a href="{{ url_for('listing.company') }}"{% if request.endpoint == 'listing.company' %} aria-current="page"{% endif %}>Company profile</a>
       {% if g.user.approval == 'Approved' %}
@@ -29,7 +30,9 @@
       {% endif %}
       {% elif g.user.role == 'Administrator' %}
       <a href="{{ url_for('approval.pending') }}"{% if request.blueprint == 'approval' %} aria-current="page"{% endif %}>Pending recruiters</a>
+      <a href="{{ url_for('reports.index') }}"{% if request.blueprint == 'reports' %} aria-current="page"{% endif %}>Statistics</a>
       {% endif %}
+      <a href="{{ url_for('notifications.inbox') }}"{% if request.blueprint == 'notifications' %} aria-current="page"{% endif %}>Notifications{% if unread_notifications %} <span class="badge" aria-label="{{ unread_notifications }} unread">{{ unread_notifications }}</span>{% endif %}</a>
       <form method="post" action="{{ url_for('auth.logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="button button-secondary" type="submit">Log out</button>

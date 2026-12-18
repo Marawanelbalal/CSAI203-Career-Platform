@@ -29,6 +29,15 @@ th, td { padding: .75rem; border-bottom: 1px solid #d8dee8; text-align: left; ve
 .timeline { padding-left: 1.5rem; }
 .timeline li { padding: .75rem; margin-bottom: .75rem; background: #fff; border-radius: .5rem; }
 .timeline time { display: block; margin-top: .25rem; color: #475467; }
+.notification-item.unread { border-left: .25rem solid #155eef; }
+.notification-item form, .card form { margin-top: .75rem; }
+.badge-read { background: #eef1f5; color: #475467; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; }
+.stat-card { background: #fff; border: 1px solid #d8dee8; border-radius: .75rem; padding: 1rem; }
+.stat-card strong { display: block; font-size: 1.9rem; }
+.range-form { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; margin-block: 1rem; }
+.range-form > div { flex: 1 1 12rem; display: grid; gap: .35rem; }
+.range-form .actions { flex: 0 0 auto; }
 .preserve-lines { white-space: pre-wrap; overflow-wrap: anywhere; }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #fdb022; outline-offset: 2px; }
 @media (max-width: 760px) { .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .listing-grid { grid-template-columns: 1fr; } }

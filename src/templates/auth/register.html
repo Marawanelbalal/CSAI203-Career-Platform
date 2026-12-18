@@ -25,18 +25,18 @@
     </fieldset>
     <div class="field" id="company-field">
       <label for="company_name">Company or affiliation (recruiters only)</label>
-      <input class="field-control" id="company_name" name="company_name" autocomplete="organization" maxlength="120" placeholder="e.g. Microsoft" value="{{ values.company_name|default('') }}" aria-describedby="company-help{% if errors.company_name %} company-error{% endif %}"{% if errors.company_name %} aria-invalid="true"{% endif %}>
+      <input class="field-control" id="company_name" name="company_name" autocomplete="organization" maxlength="150" placeholder="e.g. Microsoft" value="{{ values.company_name|default('') }}" aria-describedby="company-help{% if errors.company_name %} company-error{% endif %}"{% if errors.company_name %} aria-invalid="true"{% endif %}>
       <p class="hint" id="company-help">Enter the name only. Add more details when you complete your company profile.</p>
       {% if errors.company_name %}<p class="error" id="company-error">{{ errors.company_name }}</p>{% endif %}
     </div>
     <div class="field">
       <label for="full_name">Full name</label>
-      <input class="field-control" id="full_name" name="full_name" autocomplete="name" value="{{ values.full_name|default('') }}" required{% if errors.full_name %} aria-invalid="true" aria-describedby="name-error"{% endif %}>
+      <input class="field-control" id="full_name" name="full_name" autocomplete="name" minlength="2" maxlength="100" value="{{ values.full_name|default('') }}" required{% if errors.full_name %} aria-invalid="true" aria-describedby="name-error"{% endif %}>
       {% if errors.full_name %}<p class="error" id="name-error">{{ errors.full_name }}</p>{% endif %}
     </div>
     <div class="field">
       <label for="email">Email</label>
-      <input class="field-control" id="email" name="email" type="email" autocomplete="username" value="{{ values.email|default('') }}" required{% if errors.email %} aria-invalid="true" aria-describedby="email-error"{% endif %}>
+      <input class="field-control" id="email" name="email" type="email" autocomplete="username" maxlength="254" value="{{ values.email|default('') }}" required{% if errors.email %} aria-invalid="true" aria-describedby="email-error"{% endif %}>
       {% if errors.email %}<p class="error" id="email-error">{{ errors.email }}</p>{% endif %}
     </div>
     <div class="field">

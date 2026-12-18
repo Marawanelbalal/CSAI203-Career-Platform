@@ -8,7 +8,7 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label for="resume_id">Resume</label><select id="resume_id" name="resume_id" required>{% for resume in resumes %}<option value="{{ resume.id }}" {% if resume.is_default %}selected{% endif %}>{{ resume.name }}{% if resume.is_default %} (default){% endif %}</option>{% endfor %}</select>
     <label for="cover_note">Cover note <span>(optional, up to 1,000 characters)</span></label><textarea id="cover_note" name="cover_note" maxlength="1000" rows="6"></textarea>
-    {% for question in listing.questions %}<label for="answer-{{ loop.index }}">{{ question.prompt }}</label><textarea id="answer-{{ loop.index }}" name="answers" required rows="3"></textarea>{% endfor %}
+    {% for question in listing.questions %}<label for="answer-{{ loop.index }}">{{ question.prompt }}</label><textarea id="answer-{{ loop.index }}" name="answers" maxlength="2000" required rows="3"></textarea>{% endfor %}
     <button type="submit">Submit application</button>
   </form>{% endif %}
 </div>
