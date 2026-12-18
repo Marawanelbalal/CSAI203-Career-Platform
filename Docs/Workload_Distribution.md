@@ -6,8 +6,8 @@
 
 | Member | Student ID | Git branch prefix | Main ownership |
 |---|---|---|---|
-| Marawan Abdulrahim | 202402293 | `marawan/` | Team lead, repository core, authentication and profile, Docker and CI/CD, technical documentation, Phase 4 traceability report |
-| Rabie Alsayed | 202400113 | `rabie/` | Student application pipeline, resumes and search, user documentation |
+| Marawan Abdulrahim | 202402293 | `marawan/` | Team lead, repository core, authentication and profile, Docker and CI/CD |
+| Rabie Alsayed | 202400113 | `rabie/` | Student application pipeline, resumes and search |
 | Nezar Muhammad | 202400953 | `nezar/` | Recruiter and administrator flows, company and listings, moderation, testing and NFR verification |
 
 Each member owns vertical slices. A slice covers the Model, the Controller, the Jinja2 View, and the unit tests for that requirement. Every member works across all layers.
@@ -43,13 +43,12 @@ Marawan merges the foundation first, so the other members branch from it.
 - Model and Controller code for each assigned requirement under `/src`.
 - Templates for each screen the requirement needs, so the implemented backend is reachable from the browser.
 - A PR with a description listing the requirements it implements and the files changed.
-- Their rows in the structured traceability report (`Docs/Phase4_Traceability_Report.md`). Each owner updates their own FR rows in their own PR, with the real status and PR link. Marawan compiles the report and checks that every row is filled before submission.
 
 ---
 
 ## 3. Phase 5: Final Delivery (deadline 12 December)
 
-**Minimum requirement:** the remaining 10 functional requirements, all 5 NFRs verified, at least 12 unit tests, Docker, the GitHub Actions workflow, and the final report.
+**Minimum requirement:** the remaining 10 functional requirements, all 5 NFRs verified, at least 12 unit tests, Docker and the GitHub Actions workflow.
 
 ### 3.1 Functional requirements
 
@@ -65,7 +64,7 @@ Marawan merges the foundation first, so the other members branch from it.
 |---|---|
 | Marawan Abdulrahim | NFR-02 Role-Based Access Security; NFR-03 Password Storage |
 | Rabie Alsayed | NFR-04 Application Status History; NFR-05 Responsive Layout |
-| Nezar Muhammad | NFR-01 Response Time Under Load (load and timing script); compiles the Testing and NFR Verification section |
+| Nezar Muhammad | NFR-01 Response Time Under Load (load and timing script) |
 
 ### 3.3 Unit tests (at least 12 required)
 
@@ -77,27 +76,22 @@ Each member writes four unit tests on requirements they own:
 | Rabie Alsayed | Keyword and filter search (FR-05); application eligibility (FR-07); withdrawal rules (FR-08); status history immutability (FR-09) |
 | Nezar Muhammad | Listing publishing validation (FR-13); recruiter approval gate (FR-18); listing deletion rule (FR-14); moderation self-suspension refusal (FR-19) |
 
-### 3.4 Delivery and documentation
+### 3.4 Infrastructure
 
 | Item | Owner |
 |---|---|
 | Dockerfile and `.dockerignore` | Marawan Abdulrahim |
 | GitHub Actions workflow in `.github/workflows/`: unit tests and Docker build on every push and PR | Marawan Abdulrahim |
 | Schema files and `.env.example` (no secrets) in `/deployment` | Marawan Abdulrahim |
-| Final report, Section 1: Testing and Verification Summary | Nezar Muhammad |
-| Final report, Section 2: User Documentation (prerequisites, installation, Docker and local run, end-user guide) | Rabie Alsayed |
-| Final report, Section 3: Technical Documentation (architecture, MVC structure, API endpoints, database schema, assumptions) | Marawan Abdulrahim |
-| Final report, Appendix (screenshots) and final assembly | Rabie Alsayed |
-| `README.md` brought up to date for the final state | Nezar Muhammad |
 
 ### 3.5 Workload balance
 
 | | Marawan | Rabie | Nezar |
 |---|---|---|---|
 | Functional requirements (Phase 4 + Phase 5) | 6 | 7 | 7 |
-| Non-functional requirements verified | 2 | 2 | 1, plus the testing section |
+| Non-functional requirements verified | 2 | 2 | 1, including load testing |
 | Unit tests | 4 | 4 | 4 |
-| Infrastructure and delivery | Foundation, Docker, CI/CD, schema, technical documentation, Phase 4 traceability report | Seed data, user documentation, appendix | Base layout, README, testing section |
+| Infrastructure and delivery | Foundation, Docker, CI/CD, schema | Seed data | Base layout, load testing |
 
 ---
 
@@ -112,7 +106,7 @@ These rules are taken from the course project requirements. The team follows the
 3. **Pull requests.** When a feature is complete, open a PR from your branch to `master` with a thorough description: the requirement IDs implemented, the files changed, and how to test it. Merge before the phase deadline.
 4. **Do not delete branches.** This applies after merging too. The TA uses branch histories, commit logs, and PR records to verify individual contributions. Deleting a branch causes a significant grade penalty.
 5. **Share the repository with the assigned TA** at the start of Phase 4.
-6. **Repository structure.** The repository must contain `/docs`, `/src`, `/tests`, and `/deployment`. The root `README.md` must state the project title, the team members, a short description, setup and run instructions, and links to the documents in `/docs`.
+6. **Repository structure.** Keep application code in `src/`, checks in `tests/` and deployment files in `deployment/`.
 7. **Each phase's deliverable must match `master`.** The archive uploaded to Moodle must be the exact state of `master` at submission.
 
 ### 4.2 Architecture and technology
@@ -124,36 +118,34 @@ These rules are taken from the course project requirements. The team follows the
 
 ### 4.3 Submission and naming
 
-12. **Document naming:** `CourseCode_ProjectPhase_TeamID_RepresentativeID.pdf`, for example `CSAI203_Phase4_Team00_202402293.pdf`. Each document needs the official cover page. Non-compliant covers or names can lose up to 10% of the phase.
-13. **Archive naming:** `TeamID_PhaseN.zip`, for example `Team00_Phase4.zip`.
-14. **Phase 5 report file name.** The course text names the report `FinalReport.pdf`. Follow that name inside the archive and keep the cover page.
-15. **Deadlines.** Phase 4 is due 5 December and Phase 5 is due 12 December. Late submissions, where permitted, lose 25% per day, and no submission is accepted after two overdue days. Upload to Moodle and push to GitHub before the deadline.
+12. **Archive naming:** `TeamID_PhaseN.zip`, for example `Team00_Phase4.zip`.
+13. **Deadlines.** Check Moodle for the current deadlines. Upload to Moodle and push to GitHub before the deadline.
 
 ### 4.4 Individual responsibility
 
-16. **Everyone must understand all submitted work.** TAs may question any member about any part of the code, diagrams, or documentation. Unanswered questions lose marks individually, and failing a fourth question costs the member the whole deliverable's mark. Review each other's PRs before merging so that every member understands the whole system.
-17. **Unequal contribution** can lead to individual grade deductions. Keep commits and PRs spread across the team.
-18. **No copied AI output.** Do not paste AI-generated text or code into the deliverables. All work is checked for plagiarism and AI-generated content.
-19. **Attend the evaluation session.** A member who misses it receives zero.
-20. **A final presentation and live demo are mandatory** unless the instructor cancels them.
+14. **Everyone must understand all submitted work.** TAs may question any member about any part of the system. Unanswered questions lose marks individually, and failing a fourth question costs the member the whole deliverable's mark. Review each other's PRs before merging so that every member understands the whole system.
+15. **Unequal contribution** can lead to individual grade deductions. Keep commits and PRs spread across the team.
+16. **No copied AI output.** Do not paste AI-generated text or code into the deliverables. All work is checked for plagiarism and AI-generated content.
+17. **Attend the evaluation session.** A member who misses it receives zero.
+18. **A final presentation and live demo are mandatory** unless the instructor cancels them.
 
 ### 4.5 Scope of each phase
 
-21. **Phase 4 minimum:** the 10 requirements in Section 2, each with frontend and backend, plus the structured report and merged branches.
-22. **Phase 5 minimum:** the remaining 10 requirements in Section 3, the 5 NFRs with test evidence, 12 or more unit tests, the Dockerfile, the GitHub Actions workflow, and the final report.
-23. **Early work on Phase 5 is welcome.** Finishing your Phase 5 part before the Phase 4 deadline is not a problem.
+19. **Phase 4 minimum:** the 10 requirements in Section 2, each with frontend and backend, and merged branches.
+20. **Phase 5 minimum:** the remaining 10 requirements in Section 3, the 5 NFRs with test evidence, 12 or more unit tests, the Dockerfile and the GitHub Actions workflow.
+21. **Early work on Phase 5 is welcome.** Finishing your Phase 5 part before the Phase 4 deadline is not a problem.
 
 ---
 
 ## 5. Bonus workload (planned, 5 marks)
 
-Each member leads two claims and one PDF. Rabie takes the extra requirement because FR-21 and FR-22 also implement both patterns for claim 1D. Marawan handles CI and packaging, and Nezar handles coverage evidence and the design diagrams.
+Each member owns two bonus requirements, leads two claims and tests their own features. Rabie implements both patterns, Nezar owns cross-role integration and coverage checks, and Marawan coordinates the shared infrastructure.
 
-| Member | Phase 4 + 5 FRs | Bonus FRs | Total FRs | Claim leads | PDF |
-|---|---:|---|---:|---|---|
-| Marawan | 6 | FR-23, FR-25 | 8 | 1B, 1C | Bonus report |
-| Rabie | 7 | FR-21, FR-22 | 9 | 1D, 2 | SRS v2 |
-| Nezar | 7 | FR-24 | 8 | 1A, 3 | Design v2 |
+| Member | Phase 4 + 5 FRs | Bonus FRs | Total FRs | Claim leads |
+|---|---:|---|---:|---|
+| Marawan | 6 | FR-23, FR-25 | 8 | 1B, 1C |
+| Rabie | 7 | FR-21, FR-22 | 9 | 1D, 2 |
+| Nezar | 7 | FR-24, FR-26 | 9 | 1A, 3 |
 
 ### 5.1 Claims and branches
 
@@ -161,12 +153,12 @@ Each lead coordinates the work and collects evidence for the claim. Use the feat
 
 | Claim | Marks | Lead | Branch and deliverable |
 |---|---:|---|---|
-| 1A — Flask Blueprints | 0.5 | Nezar | `bonus/blueprints`: check domain registration for existing and new routes and show it in the design diagrams. |
+| 1A — Flask Blueprints | 0.5 | Nezar | `bonus/blueprints`: register domain routes and verify role guards on existing and new endpoints. |
 | 1B — Application factory | 1.0 | Marawan | `bonus/app-factory`: add Development, Testing and Production configurations and verify that test apps isolate databases and private files. |
 | 1C — Repository pattern | 1.0 | Marawan | `bonus/repositories`: coordinate moving SQL and private file access into repositories. Rabie handles student workflows, Nezar recruiter and moderation workflows, and Marawan accounts and shared services. Preserve transactions across repositories. |
-| 1D — Two additional patterns | 0.5 | Rabie | Use Strategy for the two FR-21 rankings and Adapter for the FR-22 calendar export. Document why each pattern fits. |
-| 2 — Requirements evolution | 1.0 | Rabie | Coordinate FR-21–25, at least four new unit tests across those features, and the SRS and design updates below. |
-| 3 — Flask integration and coverage | 1.0 | Nezar | `bonus/http-coverage`: coordinate HTTP tests with `app.test_client()`. Marawan configures GitHub Actions to enforce 80% statement coverage separately for `src/controllers` and `src/repositories` using `pytest-cov`. |
+| 1D — Two additional patterns | 0.5 | Rabie | Use Strategy for the two FR-21 rankings and Adapter for the FR-22 calendar export. |
+| 2 — Requirements evolution | 1.0 | Rabie | Coordinate FR-21–26 and at least four new unit tests across those features. |
+| 3 — Flask integration and coverage | 1.0 | Nezar | `bonus/http-coverage`: integrate HTTP tests with `app.test_client()` and configure GitHub Actions to enforce 80% statement coverage separately for `src/controllers` and `src/repositories` using `pytest-cov`. |
 
 ### 5.2 New functional requirements
 
@@ -177,15 +169,8 @@ Each lead coordinates the work and collects evidence for the claim. Use the feat
 | FR-23 Application history CSV export | Marawan | `bonus/fr-23-history-export` | The CSV contains only the signed-in student's history, with statuses and timestamps in chronological order. |
 | FR-24 Private applicant notes | Nezar | `bonus/fr-24-applicant-notes` | A note on an applicant persists after reload. Only the recruiter who owns the listing can access it. |
 | FR-25 Student listing reports | Marawan | `bonus/fr-25-listing-reports` | A student submits a reason and an administrator reviews it in a queue. Reporting alone does not remove the listing. |
+| FR-26 Change password | Nezar | `bonus/fr-26-change-password` | A signed-in user of any role enters only the old and new passwords. An incorrect old password leaves credentials unchanged. After success, only the new password works. No email is involved. |
 
-### 5.3 Documents, evidence and submission
+### 5.3 Integration checks
 
-Use `bonus/documentation` for the documents. Each feature owner writes the unit and HTTP checks for their features and supplies the route, test reference and PR link. Each member writes the trade-offs for their two claims.
-
-| Deliverable | Owner | Work to submit |
-|---|---|---|
-| SRS v2 | Rabie | Retain FR-01–20 and add FR-21–25. Draw the student use cases (FR-21–23). Nezar supplies the recruiter and moderation diagram (FR-24–25). Include IEEE descriptions for both groups. |
-| Design v2 | Nezar | Update the Phase 3 class and sequence diagrams and add at least one new sequence diagram showing how the bonus features use the factory, Blueprints, repositories and patterns. |
-| Coverage evidence | Nezar | Capture the passing GitHub Actions run, including both coverage percentages, and give Marawan the screenshot, run link and summary. |
-| Bonus report | Marawan | Assemble the six-claim checklist, architectural trade-offs, updated diagrams and coverage evidence. Link each claim to its implementation and verification. |
-| Bonus ZIP and Moodle upload | Marawan | Record the merged commit, package the Flask source, tests and three PDFs with official covers, and upload to the dedicated bonus assignment. Keep bonus reports and v2 documents out of the Phase 5 archive. |
+Each owner covers their routes with HTTP checks. Nezar verifies the two coverage gates on the merged build. All three members review the other workflows before the demonstration.
