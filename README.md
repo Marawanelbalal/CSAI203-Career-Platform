@@ -4,6 +4,17 @@ A CSAI 203 web app for students to find internships and jobs and for recruiters 
 
 **Team:** Marawan Abdulrahim, Rabie Alsayed, and Nezar Muhammad.
 
+## Local demo with all three roles
+
+From the repository root with [uv](https://docs.astral.sh/uv/getting-started/installation/) installed:
+
+```sh
+uv run --locked python -m deployment.seed
+uv run --locked flask --app wsgi:app run --port 8000
+```
+
+Open <http://localhost:8000/login> with a login printed by the first command. No environment variables or separate database setup are required. Run the seed again to display generated logins without resetting accounts. See the [role guide](Docs/User_Guide.md) for the demo scenarios.
+
 ## Run with Docker
 
 Install and start [Docker Desktop](https://www.docker.com/products/docker-desktop/) on Windows or macOS. On Linux, use [Docker Engine](https://docs.docker.com/engine/install/) or Docker Desktop. On Windows, use Linux containers.

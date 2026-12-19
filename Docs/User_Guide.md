@@ -7,65 +7,28 @@ This guide shows how to start the portal and use it as a Student, Recruiter, or 
 Use Python 3.12 and [uv](https://docs.astral.sh/uv/). Run these commands from the repository root (`Project/CSAI203-Career-Platform`).
 
 ```sh
-uv sync --locked
-uv run --locked flask --app wsgi:app init-db
-```
-
-Create a local `.env` file if you do not already have one. It is ignored by Git.
-
-```sh
-uv run --locked python -c "from pathlib import Path; from secrets import token_hex; Path('.env').open('x', encoding='utf-8').write('CAREER_PORTAL_SECRET_KEY=' + token_hex(32) + '\n')"
-```
-
-Seed one administrator, two students, and two recruiters. Choose your own passwords that are at least eight characters and contain a letter and a digit.
-
-PowerShell:
-
-```powershell
-$env:SEED_ADMIN_PASSWORD = "ChooseAdmin123"
-$env:SEED_STUDENT_1_PASSWORD = "ChooseStudent123"
-$env:SEED_STUDENT_2_PASSWORD = "ChooseStudent123"
-$env:SEED_RECRUITER_1_PASSWORD = "ChooseRecruiter123"
-$env:SEED_RECRUITER_2_PASSWORD = "ChooseRecruiter123"
 uv run --locked python -m deployment.seed
+uv run --locked flask --app wsgi:app run --port 8000
 ```
 
-macOS or Linux:
+Open <http://localhost:8000/login>. The seed initializes the database and prints the demo logins. Use separate browser profiles to try multiple roles at once.
 
-```sh
-SEED_ADMIN_PASSWORD=ChooseAdmin123 SEED_STUDENT_1_PASSWORD=ChooseStudent123 SEED_STUDENT_2_PASSWORD=ChooseStudent123 SEED_RECRUITER_1_PASSWORD=ChooseRecruiter123 SEED_RECRUITER_2_PASSWORD=ChooseRecruiter123 uv run --locked python -m deployment.seed
-```
+| Email on a fresh demo | What to try |
+|---|---|
+| `admin@example.test` | Review a pending recruiter and a listing report, then open Statistics. |
+| `student1@example.test` | Open Saved, export application history, respond to the interview or apply with the sample resume. |
+| `student2@example.test` | Start with an empty application history. Upload a resume and try a fresh application. |
+| `recruiter1@example.test` | Open Notifications or publish another listing as an approved recruiter. |
+| `recruiter2@example.test` | Edit the company profile while waiting for administrator approval. |
 
-Start the app:
+Run the seed again to see the same generated credentials. It does not reset passwords, change existing approvals or recreate deleted examples. The sample workflow is created when both the first student and first recruiter are new. Demo keys live in the ignored `instance/` directory. Keep them private. If you set a password override from `deployment/.env.example`, use that value instead. Demo seeding is disabled in production.
 
-```sh
-uv run --locked flask --app wsgi:app run --debug --port 8000
-```
-
-Open <http://localhost:8000>. The seeded logins are:
-
-| Role | Email | Password |
-| --- | --- | --- |
-| Administrator | `admin@example.test` | value of `SEED_ADMIN_PASSWORD` |
-| Student | `student1@example.test` | value of `SEED_STUDENT_1_PASSWORD` |
-| Student | `student2@example.test` | value of `SEED_STUDENT_2_PASSWORD` |
-| Recruiter | `recruiter1@example.test` | value of `SEED_RECRUITER_1_PASSWORD` |
-| Recruiter | `recruiter2@example.test` | value of `SEED_RECRUITER_2_PASSWORD` |
-
-Set `CAREER_PORTAL_DATABASE` to use another SQLite file. Existing data is kept when `init-db` or the seed command runs again.
-
-## 2. Run with Docker (optional)
+## 2. Run the demo with Docker (optional)
 
 ```sh
 docker build -t career-portal .
-docker run --rm -v career-portal-data:/app/instance career-portal /app/.venv/bin/flask --app wsgi:app init-db
-```
-
-Create `.env` (runtime secret) and `.env.seed` (the five `SEED_*_PASSWORD` values) as described above, then seed and start:
-
-```sh
-docker run --rm --env-file .env.seed -v career-portal-data:/app/instance career-portal /app/.venv/bin/python -m deployment.seed
-docker run --rm --env-file .env -p 127.0.0.1:8000:8000 -v career-portal-data:/app/instance career-portal
+docker run --rm -v career-portal-data:/app/instance career-portal /app/.venv/bin/python -m deployment.seed
+docker run --rm -p 127.0.0.1:8000:8000 -v career-portal-data:/app/instance career-portal
 ```
 
 ## 3. Student view
@@ -83,7 +46,7 @@ Use `student1@example.test` or create a Student account at **Register**.
 
 ## 4. Recruiter view
 
-Register as a Recruiter with your company or affiliation name, or use a seeded recruiter. New recruiter accounts start as **Pending approval**.
+Register as a Recruiter with your company or affiliation name, or use a seeded recruiter. New registrations start as **Pending approval**. The first demo recruiter is already approved.
 
 1. **Complete your company profile.** Open **Company profile** and add your company name, industry, size, location, website (`http://` or `https://`), contact email, and description. You can do this while approval is pending.
 2. **Wait for administrator approval.** Pending recruiters cannot publish listings. After approval, **Post listing** appears in the top navigation and the dashboard no longer shows the pending notice.
