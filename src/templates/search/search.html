@@ -3,6 +3,7 @@
 {% block content %}
 <div class="container">
   <h1>Find opportunities</h1>
+  <p><a class="button secondary" href="{{ url_for('listing_search.recommendations') }}">Listing recommendations</a></p>
   <form method="get" action="{{ url_for('listing_search.search') }}" class="filter-grid">
     <div><label for="q">Keyword</label><input id="q" name="q" value="{{ query }}" placeholder="Title, company, or skill"></div>
     <div><label for="kind">Type</label><select id="kind" name="kind"><option value="">All</option>{% for value in ['Internship','Job'] %}<option value="{{ value }}" {% if filters.kind == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>

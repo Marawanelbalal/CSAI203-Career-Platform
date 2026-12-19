@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Application history{% endblock %}
+{% block module_base_styles %}{{ super() }}<meta http-equiv="refresh" content="45">{% endblock %}
 {% block content %}
 <div class="container narrow"><h1>Application history</h1>
+<p>History refreshes every 45 seconds.</p>
 {% if history %}<ol class="timeline">{% for entry in history %}<li><span class="badge">{{ entry.status }}</span><time datetime="{{ entry.occurred_at }}">{{ entry.occurred_at_display }}</time><p>Updated by {{ entry.actor_name }}</p>{% if entry.comment %}<p class="preserve-lines">{{ entry.comment }}</p>{% endif %}</li>{% endfor %}</ol>{% else %}<p class="empty-state">No history entries are available.</p>{% endif %}
 <a href="{{ url_for('applications.list') }}">Back to applications</a></div>
 {% endblock %}

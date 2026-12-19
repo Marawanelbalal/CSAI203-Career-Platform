@@ -9,6 +9,7 @@ from flask import current_app
 
 from src.models.time_utils import format_cairo
 from src.services.notification_service import NotificationService
+from src.repositories.student_workflows import StudentWorkflowRepository
 
 
 class InterviewError(ValueError):
@@ -20,12 +21,7 @@ class Interview:
     def upcoming_for_student(student_id: int) -> list[dict[str, Any]]:
         db = current_app.extensions["database"]
         with db.connection() as connection:
-            rows = connection.execute(
-                "SELECT i.*, a.id AS application_id, l.title, c.name AS company_name FROM interview_slots i "
-                "JOIN applications a ON a.id = i.application_id JOIN listings l ON l.id = a.listing_id "
-                "JOIN companies c ON c.id = l.company_id WHERE a.student_id = ? AND i.state <> 'Canceled' "
-                "AND datetime(i.start_at) >= datetime('now') ORDER BY datetime(i.start_at)", (student_id,)
-            ).fetchall()
+            rows = StudentWorkflowRepository(connection).upcoming_interviews(student_id)
         interviews = []
         for row in rows:
             interview = dict(row)
@@ -45,20 +41,13 @@ class Interview:
             raise InterviewError("Comments must be 500 characters or fewer.")
         db = current_app.extensions["database"]
         with db.transaction() as connection:
-            row = connection.execute(
-                "SELECT i.application_id, l.id AS listing_id, c.recruiter_id, i.state FROM interview_slots i "
-                "JOIN applications a ON a.id = i.application_id JOIN listings l ON l.id = a.listing_id "
-                "JOIN companies c ON c.id = l.company_id WHERE i.id = ? AND a.student_id = ?",
-                (interview_id, student_id),
-            ).fetchone()
+            repository = StudentWorkflowRepository(connection)
+            row = repository.interview_response_details(student_id, interview_id)
             if row is None or row["state"] == "Canceled":
                 raise InterviewError("Interview invitation not found.")
             if row["state"] == response:
                 raise InterviewError("That response is already recorded.")
-            connection.execute(
-                "UPDATE interview_slots SET state = ?, response_comment = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?",
-                (response, note or None, interview_id),
-            )
+            repository.record_interview_response(interview_id, response, note or None)
             event_key = f"interview:{interview_id}:response:{uuid4().hex}"
             NotificationService.notify(
                 connection,
