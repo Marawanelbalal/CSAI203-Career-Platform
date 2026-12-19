@@ -1,61 +1,45 @@
-# NFR-01 Load Test: Response Time Under Load
+# NFR-01: Response time under load
 
-**Requirement (SRS NFR-01):** the 95th-percentile response time for standard pages, listing searches and application submissions is under 2 seconds with 500 concurrent users.
-**Pass rule:** at least 95% of measured requests finish in under 2 seconds.
-**Script:** `tests/locustfile.py` (Locust)
-**Owner:** Nezar Muhammad
+**Owner:** Nezar Muhammad · **Script:** `tests/locustfile.py`
 
-## What the script does
+The target is a 95th percentile below 2 seconds with 500 simulated students. The script checks the overall measured p95 and the application submission p95 separately. A failed request or zero confirmed submissions fails the run.
 
-Each of the 500 simulated students:
+Each student registers, saves a complete profile and uploads a PDF. Locust labels these requests `[setup]` and excludes their timings. Students then visit the dashboard, search by keyword, open listings and apply, waiting 1–3 seconds between tasks. The task weights are 3:4:3:1. An application counts only when the redirect reaches that application's history with the submission confirmation. A rejected form can also return HTTP 200, so the status alone is insufficient.
 
-1. registers its own Student account and uploads a small PDF resume (setup, reported as `[setup]` and excluded from the result);
-2. then repeats, with a 1 to 3 second pause between actions:
-   - opens the dashboard (weight 3),
-   - searches listings by keyword (weight 4),
-   - opens a listing's detail page (weight 3),
-   - opens the apply form and submits an application to a listing it has not applied to yet (weight 1).
+## Reproduce the test
 
-At the end the script prints one line with the number of measured requests, the share under 2 seconds and the 95th percentile, and exits with code 1 if the share is below 95% or any request failed.
+From the repository root, build a fresh image and run it without mounting the development database. The container stores the synthetic accounts and files until it stops.
 
-## How to run it
-
-1. Seed the database so there are open listings: `uv run --locked python -m deployment.seed`
-2. Start the portal with several workers. With Docker:
-
-   ```sh
-   docker run --rm --env-file .env -p 127.0.0.1:8000:8000 -v career-portal-data:/app/instance career-portal \
-     /app/.venv/bin/gunicorn --no-control-socket --workers 3 --threads 8 --keep-alive 10 --bind 0.0.0.0:8000 wsgi:app
-   ```
-
-   The keep-alive must be longer than the 3-second think time; with gunicorn's default of 2 seconds, connections close between requests and a few requests fail.
-3. Run Locust without adding it to the project dependencies:
-
-   ```sh
-   uvx locust -f tests/locustfile.py --host http://localhost:8000 --headless \
-       --users 500 --spawn-rate 5 --run-time 4m --csv Docs/nfr01 --only-summary
-   ```
-
-## Result
-
-**Environment:** Linux, 2 vCPU, Python 3.13, gunicorn 27.0.1 (3 workers × 8 threads, keep-alive 10 s), SQLite, Locust 2.48.0 on the same machine. 500 users, spawn rate 5 users per second, 4 minutes.
-
-```
-NFR-01: 45059 measured requests, 100.0% under 2000 ms, 95th percentile 341 ms, 0 failures -> PASS
+```sh
+docker build -t career-portal:audit .
+docker run -d --rm -v /app/instance --name portal-nfr19 career-portal:audit sh -c '/app/.venv/bin/python -m deployment.seed >/dev/null && exec /app/.venv/bin/gunicorn --no-control-socket --workers 6 --threads 4 --keep-alive 180 --bind 0.0.0.0:8000 wsgi:app'
 ```
 
-| Request | Count | Failures | Median (ms) | 95% (ms) | 99% (ms) | Max (ms) |
-|---|---|---|---|---|---|---|
-| GET /dashboard | 12617 | 0 | 4 | 320 | 510 | 951 |
-| GET /listings/[id] | 12405 | 0 | 6 | 320 | 530 | 965 |
-| GET /listings/[id]/apply form | 1437 | 0 | 9 | 400 | 630 | 931 |
-| POST /listings/[id]/apply submit | 1437 | 0 | 17 | 710 | 980 | 1296 |
-| GET /listings?q=[keyword] | 17163 | 0 | 6 | 330 | 530 | 978 |
-| POST [setup] register | 500 | 0 | 1000 | 2400 | 2600 | 2999 |
-| GET [setup] register form | 500 | 0 | 20 | 320 | 470 | 522 |
-| GET [setup] resumes page | 500 | 0 | 24 | 390 | 570 | 909 |
-| POST [setup] upload resume | 500 | 0 | 73 | 820 | 1200 | 1310 |
+Once Gunicorn starts, run Locust in the server's network namespace. This measures the portal over Linux loopback without Docker Desktop port forwarding. Compare the number of confirmed submissions to the query result before stopping the container. The query excludes the seeded application.
 
-Every measured request type, including application submissions, stayed under 2 seconds at the 95th percentile. Registration is the slowest request because bcrypt hashing (NFR-03) is deliberately expensive; it runs once per user during setup and is not one of the request types NFR-01 covers.
+```sh
+docker run --rm --network container:portal-nfr19 -v "${PWD}/tests/locustfile.py:/tmp/locustfile.py:ro" locustio/locust:2.48.0 -f /tmp/locustfile.py --host http://127.0.0.1:8000 --headless --users 500 --spawn-rate 5 --run-time 4m --stop-timeout 10 --only-summary
+docker exec portal-nfr19 /app/.venv/bin/python -c "import sqlite3; print(sqlite3.connect('instance/career_portal.db').execute('SELECT count(*) FROM applications WHERE cover_note IS NOT NULL').fetchone()[0])"
+docker stop portal-nfr19
+```
 
-**Result: PASS.**
+## Results
+
+**PASS — 19 December 2026.** Locust 2.48.0 (`FastHttpUser`) and Gunicorn ran in separate Linux containers on Docker Desktop. The four minutes included about 100 seconds of setup at five students per second. Timing began only after all 500 students had completed setup. Each request reused a single SQLite connection, closed at request teardown. The database used WAL and an anonymous Docker volume.
+
+| Measured operation | Requests | p95 (ms) |
+|---|---:|---:|
+| Dashboard | 9,473 | 13 |
+| Listing detail | 9,363 | 16 |
+| Application form | 1,373 | 19 |
+| Application submission including redirect | 1,373 | 84 |
+| Search | 13,041 | 20 |
+| **Overall, excluding setup** | **34,623** | **23** |
+
+All measured requests took less than two seconds. There were zero failures. SQLite contained 1,373 non-seed applications from 499 distinct students, matching the 1,373 confirmed submissions. The same setup before request-scoped connection reuse measured 1,522 ms overall p95 and 3,165 ms submission p95. These results apply to the server configuration above, not the default single-worker command.
+
+## Earlier runs with concurrent registration
+
+The earlier result based on HTTP status alone is superseded. On 19 December 2026 the corrected workload with 3 workers and 8 threads each recorded 32,032 measured requests, 1,296 confirmed applications and zero failures. Overall p95 was 2,719 ms and submission p95 was 5,562 ms. This configuration missed the target.
+
+With SQLite write-ahead logging and 8 workers with 2 threads each, the Windows client using Docker Desktop port forwarding recorded 33,442 successful measured requests, 1,305 confirmed applications and one disconnected listing request. Overall p95 was 2,548 ms and submission p95 was 5,240 ms. Both Windows runs used Locust 2.48.0 against `http://127.0.0.1:18019` with `-p 127.0.0.1:18019:8000`. Database counts matched confirmed applications in both runs.

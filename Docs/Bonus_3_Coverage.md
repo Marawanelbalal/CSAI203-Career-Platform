@@ -19,7 +19,18 @@ uv run --locked coverage report --include="src/repositories/*" --fail-under=80
 
 Each `coverage report` command exits with a non-zero code when its package is below 80%, which is what fails the CI job.
 
-## Result on the merged build
+## Local verification after repository migration
+
+On 19 December 2026, 96 tests passed, including a student-to-recruiter workflow that checks an incomplete profile is rejected, a complete application reaches its history, and a recruiter decision reaches the student’s history and notifications.
+
+| Package | Statements | Missed | Coverage | Minimum |
+|---|---:|---:|---:|---:|
+| Controllers | 777 | 55 | 92.92% | 80% |
+| Repositories | 460 | 20 | 95.65% | 80% |
+
+Use the GitHub Actions output for the final submission commit as the CI evidence.
+
+## Earlier merged build (PR #31)
 
 ```
 src/controllers
