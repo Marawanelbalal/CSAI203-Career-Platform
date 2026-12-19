@@ -6,6 +6,7 @@ from typing import Any
 
 from flask import current_app
 
+from src.repositories import bookmarks
 from src.models.time_utils import format_cairo
 
 
@@ -18,56 +19,29 @@ class Bookmark:
     def save(student_id: int, listing_id: int) -> None:
         database = current_app.extensions["database"]
         with database.transaction() as connection:
-            listing = connection.execute(
-                "SELECT 1 FROM listings WHERE id = ? AND state = 'Open' AND removed = 0 "
-                "AND datetime(deadline) >= datetime('now')",
-                (listing_id,),
-            ).fetchone()
+            listing = bookmarks.open_listing(connection, listing_id)
             if listing is None:
                 raise BookmarkError("This listing is no longer open, so it cannot be saved.")
-            connection.execute(
-                "INSERT OR IGNORE INTO bookmarks(student_id, listing_id) VALUES (?, ?)",
-                (student_id, listing_id),
-            )
+            bookmarks.save(connection, student_id, listing_id)
 
     @staticmethod
     def remove(student_id: int, listing_id: int) -> None:
         database = current_app.extensions["database"]
         with database.transaction() as connection:
-            connection.execute(
-                "DELETE FROM bookmarks WHERE student_id = ? AND listing_id = ?",
-                (student_id, listing_id),
-            )
+            bookmarks.remove(connection, student_id, listing_id)
 
     @staticmethod
     def is_saved(student_id: int, listing_id: int) -> bool:
         database = current_app.extensions["database"]
         with database.connection() as connection:
-            row = connection.execute(
-                "SELECT 1 FROM bookmarks WHERE student_id = ? AND listing_id = ?",
-                (student_id, listing_id),
-            ).fetchone()
+            row = bookmarks.is_saved(connection, student_id, listing_id)
         return row is not None
 
     @staticmethod
     def for_student(student_id: int) -> list[dict[str, Any]]:
         database = current_app.extensions["database"]
         with database.connection() as connection:
-            rows = connection.execute(
-                """
-                SELECT l.id, l.title, l.kind, l.location, l.mode, l.deadline,
-                       c.name AS company_name, b.created_at AS saved_at,
-                       CASE WHEN l.state = 'Open' AND l.removed = 0
-                                 AND datetime(l.deadline) >= datetime('now')
-                            THEN 1 ELSE 0 END AS available
-                FROM bookmarks b
-                JOIN listings l ON l.id = b.listing_id
-                JOIN companies c ON c.id = l.company_id
-                WHERE b.student_id = ?
-                ORDER BY datetime(b.created_at) DESC, l.id DESC
-                """,
-                (student_id,),
-            ).fetchall()
+            rows = bookmarks.for_student(connection, student_id)
         saved = []
         for row in rows:
             item = dict(row)
