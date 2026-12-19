@@ -54,3 +54,31 @@ class AccountRepository:
             "UPDATE users SET session_version = session_version + 1 WHERE id = ? AND session_version = ?",
             (account_id, version),
         )
+
+    def student_profile(self, account_id):
+        return self._connection.execute(
+            """
+            SELECT users.full_name, university, major, graduation_year, phone, skills, bio, gpa
+            FROM students JOIN users ON users.id = students.user_id
+            WHERE students.user_id = ? AND users.role = 'Student'
+            """,
+            (account_id,),
+        ).fetchone()
+
+    def update_student(self, account_id, values, year, gpa):
+        updated = self._connection.execute(
+            """
+            UPDATE students SET university = ?, major = ?, graduation_year = ?, phone = ?, skills = ?, bio = ?, gpa = ?
+            WHERE user_id = ? AND EXISTS (
+                SELECT 1 FROM users WHERE id = students.user_id AND role = 'Student' AND state = 'Active'
+            )
+            """,
+            (
+                values["university"] or None, values["major"] or None, year, values["phone"] or None,
+                values["skills"] or None, values["bio"] or None, float(gpa) if gpa is not None else None, account_id,
+            ),
+        )
+        if not updated.rowcount:
+            return False
+        self._connection.execute("UPDATE users SET full_name = ? WHERE id = ?", (values["full_name"], account_id))
+        return True

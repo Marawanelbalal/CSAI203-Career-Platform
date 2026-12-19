@@ -15,6 +15,7 @@ from src.models.validation import (
     phone_error,
     text_error,
 )
+from src.repositories.accounts import AccountRepository
 from src.services.database import Database
 
 PROFILE_FIELDS = ("full_name", "university", "major", "graduation_year", "phone", "skills", "bio", "gpa")
@@ -22,14 +23,7 @@ PROFILE_FIELDS = ("full_name", "university", "major", "graduation_year", "phone"
 
 def get_profile(database: Database, account_id: int) -> dict | None:
     with database.connection() as connection:
-        profile = connection.execute(
-            """
-            SELECT users.full_name, university, major, graduation_year, phone, skills, bio, gpa
-            FROM students JOIN users ON users.id = students.user_id
-            WHERE students.user_id = ? AND users.role = 'Student'
-            """,
-            (account_id,),
-        ).fetchone()
+        profile = AccountRepository(connection).student_profile(account_id)
     return dict(profile) if profile else None
 
 
@@ -90,19 +84,5 @@ def update_profile(database: Database, account_id: int, fields: dict[str, str]) 
         return errors
 
     with database.transaction() as connection:
-        updated = connection.execute(
-            """
-            UPDATE students SET university = ?, major = ?, graduation_year = ?, phone = ?, skills = ?, bio = ?, gpa = ?
-            WHERE user_id = ? AND EXISTS (
-                SELECT 1 FROM users WHERE id = students.user_id AND role = 'Student' AND state = 'Active'
-            )
-            """,
-            (
-                values["university"] or None, values["major"] or None, year, values["phone"] or None,
-                values["skills"] or None, values["bio"] or None, float(gpa) if gpa is not None else None, account_id,
-            ),
-        )
-        if not updated.rowcount:
-            return None
-        connection.execute("UPDATE users SET full_name = ? WHERE id = ?", (values["full_name"], account_id))
-    return {}
+        updated = AccountRepository(connection).update_student(account_id, values, year, gpa)
+    return {} if updated else None
