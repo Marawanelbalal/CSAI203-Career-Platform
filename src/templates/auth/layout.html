@@ -31,6 +31,7 @@
       {% elif g.user.role == 'Administrator' %}
       <a href="{{ url_for('approval.pending') }}"{% if request.blueprint == 'approval' %} aria-current="page"{% endif %}>Pending recruiters</a>
       <a href="{{ url_for('reports.index') }}"{% if request.blueprint == 'reports' %} aria-current="page"{% endif %}>Statistics</a>
+      <a href="{{ url_for('listing_reports.queue') }}"{% if request.blueprint == 'listing_reports' %} aria-current="page"{% endif %}>Listing reports</a>
       {% endif %}
       <a href="{{ url_for('notifications.inbox') }}"{% if request.blueprint == 'notifications' %} aria-current="page"{% endif %}>Notifications{% if unread_notifications %} <span class="badge" aria-label="{{ unread_notifications }} unread">{{ unread_notifications }}</span>{% endif %}</a>
       <form method="post" action="{{ url_for('auth.logout') }}">

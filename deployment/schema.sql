@@ -64,6 +64,23 @@ CREATE TABLE IF NOT EXISTS listings (
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
+CREATE TABLE IF NOT EXISTS listing_reports (
+    id INTEGER PRIMARY KEY,
+    student_id INTEGER NOT NULL REFERENCES students(user_id),
+    listing_id INTEGER REFERENCES listings(id) ON DELETE SET NULL,
+    listing_title TEXT NOT NULL,
+    reason TEXT NOT NULL CHECK (length(trim(reason)) BETWEEN 1 AND 500),
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    state TEXT NOT NULL DEFAULT 'Pending',
+    reviewer_id INTEGER REFERENCES users(id),
+    reviewed_at TEXT,
+    CHECK ((state = 'Pending' AND reviewer_id IS NULL AND reviewed_at IS NULL)
+        OR (state = 'Reviewed' AND reviewer_id IS NOT NULL AND reviewed_at IS NOT NULL))
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS one_pending_listing_report
+    ON listing_reports(student_id, listing_id) WHERE state = 'Pending';
+
 CREATE TABLE IF NOT EXISTS questions (
     id INTEGER PRIMARY KEY,
     listing_id INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE,

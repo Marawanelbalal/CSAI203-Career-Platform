@@ -24,5 +24,14 @@
       {% endif %}
     </div>
   </article>
+  <details class="card">
+    <summary>Report listing</summary>
+    <form method="post" action="{{ url_for('listing_reports.submit', listing_id=listing.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="reason">What should an administrator check? (up to 500 characters)</label>
+      <textarea id="reason" name="reason" required maxlength="500" rows="3"></textarea>
+      <button type="submit" class="button button-secondary">Submit report</button>
+    </form>
+  </details>
 </div>
 {% endblock %}
