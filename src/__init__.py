@@ -1,11 +1,10 @@
-from os import environ
 from pathlib import Path
 
 import click
 from dotenv import load_dotenv
 from flask import Flask, g, request
 
-from src.config import session_config
+from src.config import configure
 from src.controllers.approval_controller import approval  
 from src.controllers.auth_controller import auth
 from src.controllers.base_controller import csrf_token, load_session
@@ -22,11 +21,14 @@ from src.services.database import Database
 def create_app(config: dict | None = None) -> Flask:
     load_dotenv(Path(__file__).resolve().parents[1] / ".env", override=False)
     app = Flask(__name__)
-    database_path = environ.get("CAREER_PORTAL_DATABASE") or Path(app.instance_path) / "career_portal.db"
-    app.config.from_mapping(session_config(), DATABASE_PATH=database_path)
-    if config is not None:
-        app.config.update(config)
+    configure(app, config or {})
+    if not app.config["DATABASE_PATH"]:
+        app.config["DATABASE_PATH"] = Path(app.instance_path) / "career_portal.db"
     database = Database(app.config["DATABASE_PATH"])
+    if app.config["ENVIRONMENT"] == "development" and not app.secret_key:
+        key_path = Path(app.instance_path) / "development.key"
+        if key_path.is_file():
+            app.secret_key = key_path.read_text(encoding="ascii").strip()
     app.extensions["database"] = database
     app.register_blueprint(auth)
     app.register_blueprint(profile)

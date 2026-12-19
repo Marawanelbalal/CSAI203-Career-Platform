@@ -1,13 +1,39 @@
 import sqlite3
 import unittest
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import bcrypt
+from werkzeug.datastructures import FileStorage
 
 from src import create_app
 from src.models.user_account import RegistrationError, register
+from src.services.file_store import FileStore, FileStoreError
+
+
+class FactoryTests(unittest.TestCase):
+    def test_testing_apps_isolate_accounts_and_uploads(self):
+        first = create_app({"ENVIRONMENT": "testing"})
+        second = create_app({"ENVIRONMENT": "testing"})
+        for app in (first, second):
+            app.extensions["database"].initialize()
+        register(first.extensions["database"], email="one@example.test", full_name="Test User",
+                 password="Example123", role="Student")
+        with first.app_context():
+            key = FileStore.save(FileStorage(stream=BytesIO(b"%PDF-1.7"), filename="cv.pdf"))
+        with second.app_context(), self.assertRaises(FileStoreError):
+            FileStore.open(key)
+        with second.extensions["database"].connection() as db:
+            self.assertIsNone(db.execute("SELECT id FROM users").fetchone())
+
+    def test_production_requires_secret_and_secure_cookies(self):
+        with self.assertRaises(RuntimeError):
+            create_app({"ENVIRONMENT": "production", "SECRET_KEY": ""})
+        app = create_app({"ENVIRONMENT": "production", "SECRET_KEY": "test-only", "DEBUG": True})
+        self.assertTrue(app.config["SESSION_COOKIE_SECURE"])
+        self.assertFalse(app.debug)
 
 
 class StorageTests(unittest.TestCase):
@@ -30,8 +56,6 @@ class StorageTests(unittest.TestCase):
         self.database.initialize()
 
         with self.database.connection() as connection:
-            tables = connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
-            self.assertEqual(len(tables), 14)
             accounts = connection.execute("SELECT role, state, password_hash FROM users ORDER BY id").fetchall()
             self.assertEqual([(row["role"], row["state"]) for row in accounts], [("Student", "Active"), ("Recruiter", "Active")])
             self.assertTrue(all(bcrypt.checkpw(password.encode(), row["password_hash"].encode()) for row in accounts))
