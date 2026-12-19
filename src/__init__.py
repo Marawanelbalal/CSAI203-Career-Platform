@@ -9,6 +9,7 @@ from src.controllers.approval_controller import approval
 from src.controllers.auth_controller import auth
 from src.controllers.base_controller import csrf_token, load_session
 from src.controllers.listing_report_controller import bp as listing_reports
+from src.controllers.moderation_controller import bp as moderation
 from src.controllers.notification_controller import bp as notifications
 from src.controllers.profile_controller import profile
 from src.controllers.report_controller import bp as reports
@@ -39,6 +40,7 @@ def create_app(config: dict | None = None) -> Flask:
     app.register_blueprint(notifications)
     app.register_blueprint(reports)
     app.register_blueprint(listing_reports)
+    app.register_blueprint(moderation)
     app.before_request(load_session)
     register_rabie_blueprints(app)
     app.jinja_env.globals["csrf_token"] = csrf_token

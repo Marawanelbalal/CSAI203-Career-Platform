@@ -1,1 +1,77 @@
-# accounts.html: to be done by Nezar Muhammad
+{% extends "base.html" %}
+{% block title %}Accounts{% endblock %}
+{% block content %}
+<div class="container">
+  <h1>Accounts</h1>
+  <p class="intro">Suspended users are signed out at once and cannot log in. Every change is recorded in the audit log below.</p>
+  <form method="get" action="{{ url_for('moderation.accounts') }}" class="filter-grid">
+    <div><label for="q">Name or email</label><input id="q" name="q" value="{{ filters.q }}"></div>
+    <div><label for="role">Role</label><select id="role" name="role"><option value="">All</option>{% for value in roles %}<option value="{{ value }}"{% if filters.role == value %} selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
+    <div><label for="state">State</label><select id="state" name="state"><option value="">All</option>{% for value in states %}<option value="{{ value }}"{% if filters.state == value %} selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
+    <div class="filter-actions"><button type="submit">Search</button><a class="button secondary" href="{{ url_for('moderation.accounts') }}">Clear</a></div>
+  </form>
+  {% if accounts %}
+  <div class="table-wrap">
+    <table>
+      <caption>{{ accounts|length }} account{{ '' if accounts|length == 1 else 's' }}</caption>
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>State</th><th>Registered</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for account in accounts %}
+        <tr>
+          <td>{{ account.full_name }}</td>
+          <td>{{ account.email }}</td>
+          <td>{{ account.role }}</td>
+          <td>{{ account.state }}</td>
+          <td>{{ account.created_display }}</td>
+          <td>
+            {% if account.id == admin_id %}
+            <span>Your account</span>
+            {% else %}
+            <form method="post" action="{{ url_for('moderation.account_state', user_id=account.id) }}" class="actions">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="q" value="{{ filters.q }}">
+              <label class="visually-hidden" for="reason-{{ account.id }}">Reason for {{ account.email }}</label>
+              <input id="reason-{{ account.id }}" name="reason" maxlength="500" placeholder="Reason (optional)">
+              {% if account.state == 'Active' %}
+              <input type="hidden" name="state" value="Suspended">
+              <button class="button button-secondary" type="submit">Suspend</button>
+              {% else %}
+              <input type="hidden" name="state" value="Active">
+              <button class="button" type="submit">Reactivate</button>
+              {% endif %}
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-state">No accounts match these filters.</p>
+  {% endif %}
+
+  <h2>Audit log</h2>
+  {% if audit %}
+  <div class="table-wrap">
+    <table>
+      <caption>Latest moderation actions</caption>
+      <thead><tr><th>Time</th><th>Administrator</th><th>Action</th><th>Target</th><th>Reason</th></tr></thead>
+      <tbody>
+      {% for entry in audit %}
+        <tr>
+          <td>{{ entry.occurred_display }}</td>
+          <td>{{ entry.actor_name }}</td>
+          <td>{{ entry.action }}</td>
+          <td>{{ entry.target_email or entry.listing_title or 'Deleted listing' }}</td>
+          <td>{{ entry.reason or '—' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-state">No moderation actions yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
