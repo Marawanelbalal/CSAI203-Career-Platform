@@ -1,1 +1,40 @@
-# interviews.html: to be done by Nezar Muhammad
+{% extends "base.html" %}
+{% block title %}Interviews{% endblock %}
+{% block content %}
+<div class="container">
+  <h1>Upcoming interviews</h1>
+  <p class="intro">Interviews are listed in date order. To schedule a new one, open a shortlisted applicant from your listings.</p>
+  {% if slots %}
+  <div class="table-wrap">
+    <table>
+      <caption>{{ slots|length }} upcoming interview{{ '' if slots|length == 1 else 's' }}</caption>
+      <thead><tr><th>When (Cairo)</th><th>Applicant</th><th>Listing</th><th>Duration</th><th>Mode</th><th>Location or link</th><th>Student response</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for slot in slots %}
+        <tr>
+          <td>{{ slot.start_display }}</td>
+          <td><a href="{{ url_for('applicants.dossier', application_id=slot.application_id) }}">{{ slot.full_name }}</a></td>
+          <td>{{ slot.title }}</td>
+          <td>{{ slot.duration_minutes }} min</td>
+          <td>{{ slot.mode }}</td>
+          <td>{{ slot.location_or_url }}</td>
+          <td>{{ slot.state }}{% if slot.response_comment %}: {{ slot.response_comment }}{% endif %}</td>
+          <td>
+            <div class="actions">
+              <a class="button button-secondary" href="{{ url_for('interview_schedule.reschedule', slot_id=slot.id) }}">Reschedule</a>
+              <form method="post" action="{{ url_for('interview_schedule.cancel', slot_id=slot.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="button button-secondary" type="submit">Cancel</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-state">You have no upcoming interviews.</p>
+  {% endif %}
+</div>
+{% endblock %}

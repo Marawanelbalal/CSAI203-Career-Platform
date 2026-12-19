@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ "Reschedule interview" if slot_id else "Schedule interview" }}{% endblock %}
+{% block main_class %}profile-page{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+{% macro error_for(name) %}{% if errors.get(name) %}<p class="error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}{% endmacro %}
+{% macro invalid(name) %}{% if errors.get(name) %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}{% endmacro %}
+{% block content %}
+<a class="back-link" href="{{ url_for('interview_schedule.list') if slot_id else url_for('applicants.dossier', application_id=application_id) }}">← Back</a>
+<h1>{{ "Reschedule interview" if slot_id else "Schedule interview" }}</h1>
+<p class="intro">For “{{ title }}”. The student is notified and can accept, decline or ask for another time.</p>
+{% if errors.get('form') %}<p class="notice notice-error" role="alert">{{ errors.form }}</p>{% endif %}
+<form method="post" class="profile-form" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <section class="portal-panel" aria-labelledby="slot-title">
+    <h2 id="slot-title">Interview details</h2>
+    <div class="profile-fields">
+      <div class="field">
+        <label for="start">Date and time (Cairo time)</label>
+        <input class="field-control" id="start" name="start" type="datetime-local" min="{{ min_start }}" value="{{ values.start or '' }}" required{{ invalid('start') }}>
+        {{ error_for('start') }}
+      </div>
+      <div class="field">
+        <label for="duration">Duration (minutes)</label>
+        <input class="field-control" id="duration" name="duration" type="number" min="15" max="180" step="5" inputmode="numeric" value="{{ values.duration or '' }}" required{{ invalid('duration') }}>
+        {{ error_for('duration') }}
+      </div>
+      <div class="field">
+        <label for="mode">Mode</label>
+        <select class="field-control" id="mode" name="mode"{{ invalid('mode') }}>
+          {% for mode in modes %}<option value="{{ mode }}"{% if values.mode == mode %} selected{% endif %}>{{ mode }}</option>{% endfor %}
+        </select>
+        {{ error_for('mode') }}
+      </div>
+      <div class="field">
+        <label for="location_or_url">Location, link or phone</label>
+        <input class="field-control" id="location_or_url" name="location_or_url" maxlength="300" value="{{ values.location_or_url or '' }}" required{{ invalid('location_or_url') }}>
+        {{ error_for('location_or_url') }}
+      </div>
+    </div>
+  </section>
+  <div class="form-actions"><button class="button" type="submit">{{ "Save new time" if slot_id else "Schedule interview" }}</button></div>
+</form>
+{% endblock %}

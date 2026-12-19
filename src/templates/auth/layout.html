@@ -28,6 +28,7 @@
       {% if g.user.approval == 'Approved' %}
       <a href="{{ url_for('listing.publish') }}"{% if request.endpoint == 'listing.publish' %} aria-current="page"{% endif %}>Post listing</a>
       <a href="{{ url_for('listing.mine') }}"{% if request.endpoint in ('listing.mine', 'listing.edit') %} aria-current="page"{% endif %}>My listings</a>
+      <a href="{{ url_for('interview_schedule.list') }}"{% if request.blueprint == 'interview_schedule' %} aria-current="page"{% endif %}>Interviews</a> 
       {% endif %}
       {% elif g.user.role == 'Administrator' %}
       <a href="{{ url_for('approval.pending') }}"{% if request.blueprint == 'approval' %} aria-current="page"{% endif %}>Pending recruiters</a>
