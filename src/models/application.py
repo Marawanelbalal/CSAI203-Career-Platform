@@ -13,6 +13,7 @@ from src.models.status_history_entry import StatusHistoryEntry
 from src.services.file_store import FileStore
 from src.services.notification_service import NotificationService
 from src.models.time_utils import format_cairo
+from src.repositories.student_workflows import StudentWorkflowRepository
 
 STATUSES = (
     "Submitted", "Under Review", "Shortlisted", "Interview Scheduled",
@@ -63,74 +64,43 @@ class Application:
         database = _database()
 
         with database.connection() as connection:
-            profile = connection.execute(
-                "SELECT u.full_name, s.university, s.major, s.graduation_year "
-                "FROM users u JOIN students s ON s.user_id = u.id WHERE u.id = ?",
-                (student_id,),
-            ).fetchone()
+            repository = StudentWorkflowRepository(connection)
+            profile = repository.profile_for_application(student_id)
             if profile is None or not all(
                 profile[field] for field in ("full_name", "university", "major", "graduation_year")
             ):
                 raise ApplicationError(
                     "Complete your name, university, major, and graduation year before applying."
                 )
-            listing = connection.execute(
-                "SELECT id FROM listings WHERE id = ? AND state = 'Open' AND removed = 0 "
-                "AND datetime(deadline) >= datetime('now')",
-                (listing_id,),
-            ).fetchone()
+            listing = repository.available_listing(listing_id)
             if listing is None:
                 raise ApplicationError("This listing is closed or past its deadline.")
-            resume = connection.execute(
-                "SELECT id FROM resumes WHERE id = ? AND student_id = ?", (resume_id, student_id)
-            ).fetchone()
+            resume = repository.resume(student_id, resume_id)
             if resume is None:
                 raise ApplicationError("Choose one of your resumes.")
-            questions = connection.execute(
-                "SELECT position, prompt FROM questions WHERE listing_id = ? ORDER BY position",
-                (listing_id,),
-            ).fetchall()
+            questions = repository.questions(listing_id)
             cls._validate_answers(questions, clean_answers)
 
         # Stage outside the DB transaction, then delete the file if any DB step fails.
         snapshot_key = FileStore.stageSnapshot(resume_id)
         try:
             with database.transaction() as connection:
-                listing = connection.execute(
-                    "SELECT l.id, c.recruiter_id FROM listings l "
-                    "JOIN companies c ON c.id = l.company_id "
-                    "WHERE l.id = ? AND l.state = 'Open' AND l.removed = 0 "
-                    "AND datetime(l.deadline) >= datetime('now')",
-                    (listing_id,),
-                ).fetchone()
+                repository = StudentWorkflowRepository(connection)
+                listing = repository.available_listing(listing_id)
                 if listing is None:
                     raise ApplicationError("This listing is closed or past its deadline.")
-                duplicate = connection.execute(
-                    "SELECT 1 FROM applications WHERE student_id = ? AND listing_id = ? "
-                    "AND status NOT IN ('Rejected','Withdrawn') LIMIT 1",
-                    (student_id, listing_id),
-                ).fetchone()
+                duplicate = repository.active_application(student_id, listing_id)
                 if duplicate:
                     raise ApplicationError("You already have an active application for this listing.")
-                resume = connection.execute(
-                    "SELECT name, mime FROM resumes WHERE id = ? AND student_id = ?",
-                    (resume_id, student_id),
-                ).fetchone()
+                resume = repository.resume(student_id, resume_id)
                 if resume is None:
                     raise ApplicationError("The selected resume is no longer available.")
-                questions = connection.execute(
-                    "SELECT position, prompt FROM questions WHERE listing_id = ? ORDER BY position",
-                    (listing_id,),
-                ).fetchall()
+                questions = repository.questions(listing_id)
                 cls._validate_answers(questions, clean_answers)
 
-                cursor = connection.execute(
-                    "INSERT INTO applications(student_id, listing_id, status, snapshot_key, snapshot_name, "
-                    "snapshot_mime, cover_note, submitted_at) "
-                    "VALUES (?, ?, 'Submitted', ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
-                    (student_id, listing_id, snapshot_key, resume["name"], resume["mime"], note or None),
+                application_id = repository.insert_application(
+                    student_id, listing_id, snapshot_key, resume["name"], resume["mime"], note or None
                 )
-                application_id = int(cursor.lastrowid)
                 StatusHistoryEntry.record(connection, application_id, student_id, "Submitted")
                 ApplicationAnswer.record_all(connection, application_id, questions, clean_answers)
                 cls._notify(
@@ -158,19 +128,13 @@ class Application:
     def withdraw(cls, student_id: int, application_id: int) -> None:
         database = _database()
         with database.transaction() as connection:
-            row = connection.execute(
-                "SELECT a.status, a.listing_id, c.recruiter_id FROM applications a "
-                "JOIN listings l ON l.id = a.listing_id JOIN companies c ON c.id = l.company_id "
-                "WHERE a.id = ? AND a.student_id = ?",
-                (application_id, student_id),
-            ).fetchone()
+            repository = StudentWorkflowRepository(connection)
+            row = repository.withdrawal_details(student_id, application_id)
             if row is None:
                 raise ApplicationError("Application not found.")
             if row["status"] in {"Rejected", "Withdrawn"}:
                 raise ApplicationError("This application can no longer be withdrawn.")
-            connection.execute(
-                "UPDATE applications SET status = 'Withdrawn' WHERE id = ?", (application_id,)
-            )
+            repository.withdraw(application_id)
             StatusHistoryEntry.record(connection, application_id, student_id, "Withdrawn")
             cls._notify(
                 connection,
@@ -229,12 +193,7 @@ class Application:
     def for_student(student_id: int) -> list[dict[str, Any]]:
         database = _database()
         with database.connection() as connection:
-            rows = connection.execute(
-                "SELECT a.*, l.title, c.name AS company_name FROM applications a "
-                "JOIN listings l ON l.id = a.listing_id JOIN companies c ON c.id = l.company_id "
-                "WHERE a.student_id = ? ORDER BY a.submitted_at DESC, a.id DESC",
-                (student_id,),
-            ).fetchall()
+            rows = StudentWorkflowRepository(connection).applications(student_id)
         applications = []
         for row in rows:
             application = dict(row)

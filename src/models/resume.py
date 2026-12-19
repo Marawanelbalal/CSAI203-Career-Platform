@@ -11,6 +11,7 @@ from flask import current_app
 from werkzeug.utils import secure_filename
 
 from src.services.file_store import FileStore
+from src.repositories.student_workflows import StudentWorkflowRepository
 from src.models.time_utils import format_cairo
 
 MAX_RESUMES = 5
@@ -71,9 +72,7 @@ class Resume:
         name, mime, size = cls._measure_and_validate(upload, filename)
         db = current_app.extensions["database"]
         with db.connection() as connection:
-            count = connection.execute(
-                "SELECT COUNT(*) FROM resumes WHERE student_id = ?", (student_id,)
-            ).fetchone()[0]
+            count = StudentWorkflowRepository(connection).resume_count(student_id)
             if count >= MAX_RESUMES:
                 raise ResumeError("You can store no more than five resumes.")
 
@@ -81,18 +80,12 @@ class Resume:
         key = FileStore.save(upload)
         try:
             with db.transaction() as connection:
-                count = connection.execute(
-                    "SELECT COUNT(*) FROM resumes WHERE student_id = ?", (student_id,)
-                ).fetchone()[0]
+                repository = StudentWorkflowRepository(connection)
+                count = repository.resume_count(student_id)
                 if count >= MAX_RESUMES:
                     raise ResumeError("You can store no more than five resumes.")
                 is_default = int(count == 0)
-                cursor = connection.execute(
-                    "INSERT INTO resumes(student_id, storage_key, name, mime, size_bytes, is_default, created_at) "
-                    "VALUES (?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
-                    (student_id, key, name, mime, size, is_default),
-                )
-                return int(cursor.lastrowid)
+                return repository.insert_resume(student_id, key, name, mime, size, is_default)
         except Exception:
             FileStore.discard(key)
             raise
@@ -101,10 +94,7 @@ class Resume:
     def list_for_student(student_id: int) -> list[ResumeRecord]:
         db = current_app.extensions["database"]
         with db.connection() as connection:
-            rows = connection.execute(
-                "SELECT * FROM resumes WHERE student_id = ? ORDER BY is_default DESC, created_at DESC, id DESC",
-                (student_id,),
-            ).fetchall()
+            rows = StudentWorkflowRepository(connection).resumes(student_id)
         records = []
         for row in rows:
             values = dict(row)
@@ -117,31 +107,20 @@ class Resume:
     def set_default(student_id: int, resume_id: int) -> None:
         db = current_app.extensions["database"]
         with db.transaction() as connection:
-            owned = connection.execute(
-                "SELECT id FROM resumes WHERE id = ? AND student_id = ?", (resume_id, student_id)
-            ).fetchone()
+            repository = StudentWorkflowRepository(connection)
+            owned = repository.resume(student_id, resume_id)
             if owned is None:
                 raise ResumeError("Resume not found.")
-            connection.execute("UPDATE resumes SET is_default = 0 WHERE student_id = ?", (student_id,))
-            connection.execute("UPDATE resumes SET is_default = 1 WHERE id = ?", (resume_id,))
+            repository.set_default_resume(student_id, resume_id)
 
     @staticmethod
     def delete(student_id: int, resume_id: int) -> None:
         db = current_app.extensions["database"]
         with db.transaction() as connection:
-            row = connection.execute(
-                "SELECT id, storage_key, is_default FROM resumes WHERE id = ? AND student_id = ?",
-                (resume_id, student_id),
-            ).fetchone()
+            repository = StudentWorkflowRepository(connection)
+            row = repository.resume(student_id, resume_id)
             if row is None:
                 raise ResumeError("Resume not found.")
-            connection.execute("DELETE FROM resumes WHERE id = ?", (resume_id,))
-            if row["is_default"]:
-                replacement = connection.execute(
-                    "SELECT id FROM resumes WHERE student_id = ? ORDER BY created_at DESC, id DESC LIMIT 1",
-                    (student_id,),
-                ).fetchone()
-                if replacement:
-                    connection.execute("UPDATE resumes SET is_default = 1 WHERE id = ?", (replacement["id"],))
+            repository.delete_resume(student_id, resume_id, row["is_default"])
         FileStore.discard(row["storage_key"])
 

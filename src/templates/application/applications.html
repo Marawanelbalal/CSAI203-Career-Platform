@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block title %}My applications{% endblock %}
+{% block module_base_styles %}{{ super() }}<meta http-equiv="refresh" content="45">{% endblock %}
 {% block content %}
 <div class="container"><h1>My applications</h1>
+<p>Application statuses refresh every 45 seconds.</p>
 <p class="actions">
   <a class="button button-secondary" href="{{ url_for('student_interviews.list') }}">Interview invitations</a>
   <a class="button button-secondary" href="{{ url_for('applications.export') }}">Export history (CSV)</a>

@@ -5,6 +5,7 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass
 from typing import Sequence
+from src.repositories.student_workflows import StudentWorkflowRepository
 
 
 @dataclass(frozen=True)
@@ -26,10 +27,4 @@ class ApplicationAnswer:
     ) -> None:
         if len(questions) != len(answers):
             raise ValueError("Each screening question must have one answer.")
-        connection.executemany(
-            "INSERT INTO answers(application_id, position, prompt, answer) VALUES (?, ?, ?, ?)",
-            [
-                (application_id, question["position"], question["prompt"], str(answer).strip())
-                for question, answer in zip(questions, answers, strict=True)
-            ],
-        )
+        StudentWorkflowRepository(connection).insert_answers(application_id, questions, answers)
