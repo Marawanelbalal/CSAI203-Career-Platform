@@ -1,1 +1,24 @@
-# ci.yml: to be done by Marawan Abdulrahim
+name: Portal CI
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.11.29'
+          python-version: '3.12'
+      - run: uv run --locked python -m unittest discover
+      - run: docker build -t career-portal .
+      - name: Verify the image starts with a fresh database
+        run: |
+          docker volume create portal-data
+          docker run --rm -v portal-data:/app/instance career-portal /app/.venv/bin/flask --app wsgi:app init-db
+          docker run -d --name portal -v portal-data:/app/instance -p 127.0.0.1:8000:8000 \
+            -e CAREER_PORTAL_ENV=production -e CAREER_PORTAL_SECRET_KEY="$(openssl rand -hex 32)" career-portal
+          trap 'docker logs portal; docker rm -f portal; docker volume rm portal-data' EXIT
+          curl -fsS --retry 5 --retry-all-errors http://127.0.0.1:8000/login | grep -q csrf_token
