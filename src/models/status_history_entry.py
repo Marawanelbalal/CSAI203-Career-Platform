@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import csv
 import sqlite3
+from io import StringIO
 from dataclasses import dataclass
 
 from src.models.time_utils import format_cairo
+from src.repositories.history import HistoryRepository
 
 
 @dataclass(frozen=True)
@@ -23,6 +26,21 @@ class StatusHistoryEntry:
         return format_cairo(self.occurred_at)
 
     @staticmethod
+    def export_csv(database, student_id):
+        buffer = StringIO(newline="")
+        writer = csv.writer(buffer)
+        writer.writerow(["application_id", "listing_id", "status", "occurred_at_utc", "comment"])
+        yield buffer.getvalue()
+        with database.connection() as connection:
+            for application, listing, status, timestamp, comment in HistoryRepository(connection).for_student(student_id):
+                if comment and comment.lstrip().startswith(("=", "+", "-", "@")):
+                    comment = "'" + comment
+                buffer.seek(0)
+                buffer.truncate()
+                writer.writerow([application, listing, status, timestamp, comment])
+                yield buffer.getvalue()
+
+    @staticmethod
     def record(
         connection: sqlite3.Connection,
         application_id: int,
@@ -31,12 +49,7 @@ class StatusHistoryEntry:
         comment: str | None = None,
     ) -> int:
         """Append one event inside the caller's application transaction."""
-        cursor = connection.execute(
-            "INSERT INTO status_history(application_id, actor_id, status, comment, occurred_at) "
-            "VALUES (?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
-            (application_id, actor_id, status, comment),
-        )
-        return int(cursor.lastrowid)
+        return HistoryRepository(connection).record(application_id, actor_id, status, comment)
 
     @staticmethod
     def for_student(
@@ -46,16 +59,7 @@ class StatusHistoryEntry:
 
         ``None`` distinguishes a non-owned/missing application from an empty history.
         """
-        owned = connection.execute(
-            "SELECT 1 FROM applications WHERE id = ? AND student_id = ?",
-            (application_id, student_id),
-        ).fetchone()
-        if owned is None:
+        rows = HistoryRepository(connection).entries(student_id, application_id)
+        if rows is None:
             return None
-        rows = connection.execute(
-            "SELECT h.id, h.application_id, h.actor_id, h.status, h.comment, h.occurred_at, "
-            "u.full_name AS actor_name FROM status_history h JOIN users u ON u.id = h.actor_id "
-            "WHERE h.application_id = ? ORDER BY h.occurred_at, h.id",
-            (application_id,),
-        ).fetchall()
         return [StatusHistoryEntry(**dict(row)) for row in rows]
