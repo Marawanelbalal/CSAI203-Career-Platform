@@ -1,1 +1,41 @@
-# applicants.html: to be done by Nezar Muhammad
+{% extends "base.html" %}
+{% block title %}Applicants{% endblock %}
+{% block content %}
+<div class="container">
+  <a class="back-link" href="{{ url_for('listing.mine') }}">← Back to my listings</a>
+  <h1>Applicants for {{ listing.title }}</h1>
+  <form method="get" action="{{ url_for('applicants.list', listing_id=listing.id) }}" class="filter-grid">
+    <div><label for="q">Name or skill</label><input id="q" name="q" value="{{ filters.q }}"></div>
+    <div><label for="status">Status</label><select id="status" name="status"><option value="">All</option>{% for value in statuses %}<option value="{{ value }}"{% if filters.status == value %} selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
+    <div><label for="since">Submitted on or after</label><input id="since" name="since" type="date" value="{{ filters.since }}"></div>
+    <div><label for="sort">Sort</label><select id="sort" name="sort">
+      {% for value, label in [('newest', 'Newest first'), ('oldest', 'Oldest first'), ('name', 'Name'), ('status', 'Status')] %}
+      <option value="{{ value }}"{% if filters.sort == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select></div>
+    <div class="filter-actions"><button type="submit">Apply filters</button><a class="button secondary" href="{{ url_for('applicants.list', listing_id=listing.id) }}">Clear</a></div>
+  </form>
+  {% if applicants %}
+  <div class="table-wrap">
+    <table>
+      <caption>{{ applicants|length }} applicant{{ '' if applicants|length == 1 else 's' }}</caption>
+      <thead><tr><th>Name</th><th>University</th><th>Skills</th><th>Status</th><th>Submitted</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for applicant in applicants %}
+        <tr>
+          <td>{{ applicant.full_name }}</td>
+          <td>{{ applicant.university or 'Not provided' }}</td>
+          <td>{{ applicant.skills or 'Not provided' }}</td>
+          <td>{{ applicant.status }}</td>
+          <td>{{ applicant.submitted_display }}</td>
+          <td><a class="button" href="{{ url_for('applicants.dossier', application_id=applicant.id) }}">Open</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-state">No applicants match these filters.</p>
+  {% endif %}
+</div>
+{% endblock %}

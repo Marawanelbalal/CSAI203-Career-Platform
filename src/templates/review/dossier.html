@@ -1,1 +1,81 @@
-# dossier.html: to be done by Nezar Muhammad
+{% extends "base.html" %}
+{% block title %}Applicant {{ dossier.full_name }}{% endblock %}
+{% block main_class %}profile-page{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+<style>
+  .profile-fields dt { font-weight: 700; }
+  .profile-fields dd { margin: 0.2rem 0 0; overflow-wrap: anywhere; }
+</style>
+{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('applicants.list', listing_id=dossier.listing_id) }}">← Back to applicants</a>
+<h1>{{ dossier.full_name }}</h1>
+<p class="intro">Applied to {{ dossier.listing_title }} on {{ dossier.submitted_display }}. Current status: <strong>{{ dossier.status }}</strong>.</p>
+
+<section class="portal-panel" aria-labelledby="profile-title">
+  <h2 id="profile-title">Profile</h2>
+  <dl class="profile-fields">
+    <div><dt>Email</dt><dd>{{ dossier.email }}</dd></div>
+    <div><dt>Phone</dt><dd>{{ dossier.phone or 'Not provided' }}</dd></div>
+    <div><dt>University</dt><dd>{{ dossier.university or 'Not provided' }}</dd></div>
+    <div><dt>Major</dt><dd>{{ dossier.major or 'Not provided' }}</dd></div>
+    <div><dt>Graduation year</dt><dd>{{ dossier.graduation_year or 'Not provided' }}</dd></div>
+    <div><dt>GPA</dt><dd>{{ '%.2f'|format(dossier.gpa) if dossier.gpa is not none else 'Not provided' }}</dd></div>
+    <div><dt>Skills</dt><dd>{{ dossier.skills or 'Not provided' }}</dd></div>
+  </dl>
+  <h3>About</h3>
+  <p class="preserve-lines">{{ dossier.bio or 'Not provided' }}</p>
+</section>
+
+<section class="portal-panel" aria-labelledby="application-title">
+  <h2 id="application-title">Application</h2>
+  <p><a class="button" href="{{ url_for('applicants.resume', application_id=dossier.id) }}">Download resume ({{ dossier.snapshot_name }})</a></p>
+  <h3>Cover note</h3>
+  <p class="preserve-lines">{{ dossier.cover_note or 'No cover note.' }}</p>
+  <h3>Screening answers</h3>
+  {% if dossier.answers %}
+  <dl class="profile-fields">
+    {% for item in dossier.answers %}<div><dt>{{ item.prompt }}</dt><dd class="preserve-lines">{{ item.answer }}</dd></div>{% endfor %}
+  </dl>
+  {% else %}
+  <p>This listing had no screening questions.</p>
+  {% endif %}
+</section>
+
+<section class="portal-panel" aria-labelledby="status-title">
+  <h2 id="status-title">Update status</h2>
+  <form method="post" action="{{ url_for('application_review.change_status', application_id=dossier.id) }}" class="profile-form" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field">
+      <label for="status">New status</label>
+      <select class="field-control" id="status" name="status">
+        {% for value in statuses %}<option value="{{ value }}"{% if dossier.status == value %} selected{% endif %}>{{ value }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="comment">Comment (required when rejecting)</label>
+      <textarea class="field-control" id="comment" name="comment" rows="3" maxlength="500"></textarea>
+    </div>
+    <div class="form-actions"><button class="button" type="submit">Save status</button></div>
+  </form>
+</section>
+
+<section class="portal-panel" aria-labelledby="history-title">
+  <h2 id="history-title">Status history</h2>
+  {% if dossier.history %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Time</th><th>Status</th><th>By</th><th>Comment</th></tr></thead>
+      <tbody>
+      {% for entry in dossier.history %}
+        <tr><td>{{ entry.occurred_display }}</td><td>{{ entry.status }}</td><td>{{ entry.actor_name }}</td><td>{{ entry.comment or '—' }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p>No status changes yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

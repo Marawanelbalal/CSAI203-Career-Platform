@@ -16,7 +16,7 @@
           <td>{{ item.title }}</td>
           <td>{{ item.kind }}</td>
           <td>{{ item.status }}</td>
-          <td>{{ item.applicant_count }}</td>
+          <td><a href="{{ url_for('applicants.list', listing_id=item.id) }}">{{ item.applicant_count }} applicant{{ '' if item.applicant_count == 1 else 's' }}</a></td>
           <td>{{ item.deadline_display }}</td>
           <td>
             <div class="actions">
