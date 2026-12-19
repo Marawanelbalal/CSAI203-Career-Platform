@@ -1,44 +1,29 @@
-from __future__ import annotations
-
 import os
-import tempfile
 import unittest
-from pathlib import Path
+from contextlib import redirect_stdout
+from io import StringIO
 from unittest.mock import patch
 
-from src import create_app
 from deployment.seed import seed
+from src import create_app
+from src.models.user_account import authenticate
 
 
 class SeedDataTests(unittest.TestCase):
-    def test_seed_creates_one_admin_two_students_and_two_recruiters_idempotently(self):
-        with tempfile.TemporaryDirectory() as directory:
-            database_path = str(Path(directory) / "seed.db")
-            passwords = {
-                "CAREER_PORTAL_DATABASE": database_path,
-                "SEED_ADMIN_PASSWORD": "Admin1234",
-                "SEED_STUDENT_1_PASSWORD": "Student1234",
-                "SEED_STUDENT_2_PASSWORD": "Student2234",
-                "SEED_RECRUITER_1_PASSWORD": "Recruiter1234",
-                "SEED_RECRUITER_2_PASSWORD": "Recruiter2234",
-            }
-            with patch.dict(os.environ, passwords):
-                database = create_app().extensions["database"]
-                database.initialize()
-                seed()
-                seed()
-                with database.connection() as connection:
-                    counts = connection.execute(
-                        "SELECT role, COUNT(*) AS count FROM users GROUP BY role ORDER BY role"
-                    ).fetchall()
-                    student_count = connection.execute("SELECT COUNT(*) FROM students").fetchone()[0]
-                    recruiter_count = connection.execute("SELECT COUNT(*) FROM recruiters").fetchone()[0]
-                    company_count = connection.execute("SELECT COUNT(*) FROM companies").fetchone()[0]
-            self.assertEqual([(row["role"], row["count"]) for row in counts], [
-                ("Administrator", 1), ("Recruiter", 2), ("Student", 2)
-            ])
-            self.assertEqual((student_count, recruiter_count, company_count), (2, 2, 2))
-
-
-if __name__ == "__main__":
-    unittest.main()
+    def test_seed_can_be_repeated_and_prints_working_logins(self):
+        app = create_app({"TESTING": True})
+        database = app.extensions["database"]
+        with patch.dict(os.environ, {}, clear=True):
+            for _ in range(2):
+                with redirect_stdout(StringIO()) as output:
+                    seed(app)
+            for email in ("admin@example.test", "student1@example.test", "recruiter1@example.test"):
+                password = next(line.split()[-1] for line in output.getvalue().splitlines() if email in line)
+                self.assertIsNotNone(authenticate(database, email, password))
+        with database.connection() as db:
+            self.assertEqual(dict(db.execute("SELECT role, count(*) FROM users GROUP BY role")),
+                             {"Administrator": 1, "Student": 2, "Recruiter": 2})
+            self.assertEqual(dict(db.execute("SELECT approval, count(*) FROM recruiters GROUP BY approval")),
+                             {"Approved": 1, "Pending": 1})
+            self.assertEqual(db.execute("SELECT count(*) FROM listings").fetchone()[0], 3)
+            self.assertEqual(db.execute("SELECT count(*) FROM interview_slots").fetchone()[0], 1)
