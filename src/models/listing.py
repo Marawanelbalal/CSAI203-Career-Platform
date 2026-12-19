@@ -3,6 +3,7 @@ import re
 from zoneinfo import ZoneInfo
 
 from src.models import screening_question
+from src.models.time_utils import format_cairo
 from src.models.validation import label_error, text_error
 from src.services.database import Database
 
@@ -109,3 +110,112 @@ def publish_listing(
         )
         screening_question.save_questions(connection, cursor.lastrowid, questions)
     return {}, cursor.lastrowid
+
+OWNED_LISTING = """
+    SELECT listings.*, (SELECT COUNT(*) FROM applications WHERE applications.listing_id = listings.id) AS applicant_count
+    FROM listings
+    JOIN companies ON companies.id = listings.company_id
+    JOIN recruiters ON recruiters.user_id = companies.recruiter_id
+    JOIN users ON users.id = recruiters.user_id
+    WHERE companies.recruiter_id = ? AND recruiters.approval = 'Approved' AND users.state = 'Active'
+"""
+
+
+def utc_now() -> str:
+    return datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def deadline_input(value: str) -> str:
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return parsed.astimezone(CAIRO).strftime("%Y-%m-%dT%H:%M")
+
+
+def display_status(listing: dict) -> str:
+    if listing["removed"]:
+        return "Removed by an administrator"
+    if listing["state"] == "Closed":
+        return "Closed"
+    if listing["deadline"] <= utc_now():
+        return "Deadline passed"
+    return "Open"
+
+
+def list_for_recruiter(database: Database, recruiter_id: int) -> list[dict]:
+    with database.connection() as connection:
+        rows = connection.execute(OWNED_LISTING + " ORDER BY listings.created_at DESC, listings.id DESC", (recruiter_id,)).fetchall()
+    listings = []
+    for row in rows:
+        item = dict(row)
+        item["status"] = display_status(item)
+        item["deadline_display"] = format_cairo(item["deadline"])
+        listings.append(item)
+    return listings
+
+
+def get_for_edit(database: Database, recruiter_id: int, listing_id: int) -> tuple[dict, list[str]] | None:
+    with database.connection() as connection:
+        row = connection.execute(OWNED_LISTING + " AND listings.id = ? AND listings.removed = 0", (recruiter_id, listing_id)).fetchone()
+        if row is None:
+            return None
+        prompts = [
+            question["prompt"] for question in connection.execute(
+                "SELECT prompt FROM questions WHERE listing_id = ? ORDER BY position", (listing_id,)
+            )
+        ]
+    values = {field: str(row[field]) for field in LISTING_FIELDS}
+    values["deadline"] = deadline_input(row["deadline"])
+    return values, prompts
+
+
+def update_listing(
+    database: Database, recruiter_id: int, listing_id: int, fields: dict[str, str], prompts: list[str]
+) -> dict[str, str] | None:
+    values, errors = validate_listing(fields)
+    questions, question_error = screening_question.clean_prompts(prompts)
+    if question_error:
+        errors["questions"] = question_error
+
+    with database.transaction() as connection:
+        if connection.execute(OWNED_LISTING + " AND listings.id = ? AND listings.removed = 0", (recruiter_id, listing_id)).fetchone() is None:
+            return None
+        if errors:
+            return errors
+        connection.execute(
+            """
+            UPDATE listings SET title = ?, kind = ?, description = ?, requirements = ?, skills = ?, field = ?,
+                location = ?, mode = ?, pay = ?, openings = ?, deadline = ?
+            WHERE id = ?
+            """,
+            (
+                values["title"], values["kind"], values["description"], values["requirements"], values["skills"],
+                values["field"], values["location"], values["mode"], values["pay"], int(values["openings"]),
+                values["deadline_utc"], listing_id,
+            ),
+        )
+        connection.execute("DELETE FROM questions WHERE listing_id = ?", (listing_id,))
+        screening_question.save_questions(connection, listing_id, questions)
+    return {}
+
+
+def change_state(database: Database, recruiter_id: int, listing_id: int, state: str) -> dict[str, str] | None:
+    if state not in ("Open", "Closed"):
+        return {"state": "Choose close or reopen."}
+    with database.transaction() as connection:
+        listing = connection.execute(OWNED_LISTING + " AND listings.id = ? AND listings.removed = 0", (recruiter_id, listing_id)).fetchone()
+        if listing is None:
+            return None
+        if state == "Open" and listing["deadline"] <= utc_now():
+            return {"state": "The deadline has passed. Edit the listing and choose a new deadline before reopening it."}
+        connection.execute("UPDATE listings SET state = ? WHERE id = ?", (state, listing_id))
+    return {}
+
+
+def delete_listing(database: Database, recruiter_id: int, listing_id: int) -> dict[str, str] | None:
+    with database.transaction() as connection:
+        listing = connection.execute(OWNED_LISTING + " AND listings.id = ?", (recruiter_id, listing_id)).fetchone()
+        if listing is None:
+            return None
+        if listing["applicant_count"]:
+            return {"delete": "This listing has applications, so it cannot be deleted. Close it instead."}
+        connection.execute("DELETE FROM listings WHERE id = ?", (listing_id,))
+    return {}

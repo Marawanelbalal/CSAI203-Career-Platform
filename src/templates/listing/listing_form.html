@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Post a listing{% endblock %}
+{% block title %}{{ "Edit listing" if listing_id else "Post a listing" }}{% endblock %}
 {% block main_class %}profile-page{% endblock %}
 {% block styles %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
@@ -7,9 +7,15 @@
 {% macro error_for(name) %}{% if errors.get(name) %}<p class="error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}{% endmacro %}
 {% macro invalid(name) %}{% if errors.get(name) %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}{% endmacro %}
 {% block content %}
+{% if listing_id %}
+<a class="back-link" href="{{ url_for('listing.mine') }}">← Back to my listings</a>
+<h1>Edit listing</h1>
+<p class="intro">All fields are required except the screening questions. Applications already submitted keep the answers and resume they were sent with.</p>
+{% else %}
 <a class="back-link" href="{{ url_for('auth.dashboard') }}">← Back to dashboard</a>
 <h1>Post a listing</h1>
 <p class="intro">All fields are required except the screening questions. The listing appears in student search as soon as you publish it.</p>
+{% endif %}
 {% if errors %}<p class="notice notice-error" role="alert">Check the highlighted fields and try again.</p>{% endif %}
 <form method="post" class="profile-form" novalidate>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -92,6 +98,6 @@
     </div>
     {% endfor %}
   </section>
-  <div class="form-actions"><button class="button" type="submit">Publish listing</button></div>
+  <div class="form-actions"><button class="button" type="submit">{{ "Save changes" if listing_id else "Publish listing" }}</button></div>
 </form>
 {% endblock %}
