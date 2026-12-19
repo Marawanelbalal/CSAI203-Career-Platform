@@ -188,6 +188,13 @@ CREATE TABLE IF NOT EXISTS audit_entries (
     occurred_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
+CREATE TABLE IF NOT EXISTS applicant_notes (
+    application_id INTEGER PRIMARY KEY REFERENCES applications(id),
+    author_id INTEGER NOT NULL REFERENCES recruiters(user_id),
+    body TEXT NOT NULL CHECK (length(trim(body)) BETWEEN 1 AND 2000),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
 CREATE UNIQUE INDEX IF NOT EXISTS one_default_resume
     ON resumes(student_id) WHERE is_default = 1;
 CREATE UNIQUE INDEX IF NOT EXISTS one_active_application

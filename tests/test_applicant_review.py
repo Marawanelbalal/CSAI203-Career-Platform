@@ -7,7 +7,7 @@ SNAPSHOT_KEY = "snapshot_" + "a" * 32 + ".pdf"
 SNAPSHOT_BYTES = b"%PDF-1.4 submitted resume"
 
 
-class ApplicantReviewRouteTests(PortalRouteCase):
+class ApplicantFixture(PortalRouteCase):
     def setUp(self):
         super().setUp()
         self.app.instance_path = str(Path(self.database.path).parent / "instance")
@@ -36,6 +36,8 @@ class ApplicantReviewRouteTests(PortalRouteCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(SNAPSHOT_BYTES)
 
+
+class ApplicantReviewRouteTests(ApplicantFixture):
     def test_owner_sees_and_filters_applicants(self):
         self.login("owner@example.test")
         page = self.client.get(f"/recruiter/listings/{self.listing_id}/applicants")
