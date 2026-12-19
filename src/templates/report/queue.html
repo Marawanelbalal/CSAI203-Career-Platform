@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Listing reports{% endblock %}
+{% block content %}
+<div class="container narrow">
+  <h1>Listing reports</h1>
+  {% if reports %}
+  <p>Oldest first. Marking a report as reviewed leaves the listing unchanged.</p>
+  <ol class="timeline">
+    {% for item in reports %}
+    <li>
+      <h2 class="preserve-lines">Report #{{ item.id }}: {{ item.listing_title }}</h2>
+      <time datetime="{{ item.created_at }}">{{ item.submitted }}</time>
+      <p class="preserve-lines">{{ item.reason }}</p>
+      {% if item.listing_id %}
+      <details>
+        <summary>Listing #{{ item.listing_id }} · {{ item.name }}</summary>
+        <p class="preserve-lines"><strong>{{ item.title }}</strong></p>
+        <p class="preserve-lines">{{ item.description }}</p>
+      </details>
+      {% else %}<p>This listing has been deleted.</p>{% endif %}
+      <form method="post" action="{{ url_for('listing_reports.review', report_id=item.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Mark as reviewed</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}<p class="empty-state">No pending listing reports.</p>{% endif %}
+</div>
+{% endblock %}
