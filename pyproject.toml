@@ -9,3 +9,12 @@ dependencies = [
     "python-dotenv>=1,<2",
     "tzdata>=2024.1",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=8,<10",
+    "pytest-cov>=6,<8",
+]
+
+[tool.coverage.run]
+source = ["src"]
