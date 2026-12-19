@@ -1,1 +1,54 @@
-# listings_admin.html: to be done by Nezar Muhammad
+{% extends "base.html" %}
+{% block title %}Moderate listings{% endblock %}
+{% block content %}
+<div class="container">
+  <h1>Moderate listings</h1>
+  <p class="intro">Removing a listing hides it from search and keeps its applications. A reason is required, and the recruiter and applicants are notified.</p>
+  <form method="get" action="{{ url_for('moderation.listings') }}" class="filter-grid">
+    <div><label for="q">Title or company</label><input id="q" name="q" value="{{ filters.q }}"></div>
+    <div><label for="visibility">Visibility</label><select id="visibility" name="visibility">
+      <option value="">All</option>
+      <option value="visible"{% if filters.visibility == 'visible' %} selected{% endif %}>Visible</option>
+      <option value="removed"{% if filters.visibility == 'removed' %} selected{% endif %}>Removed</option>
+    </select></div>
+    <div class="filter-actions"><button type="submit">Search</button><a class="button secondary" href="{{ url_for('moderation.listings') }}">Clear</a></div>
+  </form>
+  {% if listings %}
+  <div class="table-wrap">
+    <table>
+      <caption>{{ listings|length }} listing{{ '' if listings|length == 1 else 's' }}</caption>
+      <thead><tr><th>Title</th><th>Company</th><th>State</th><th>Visibility</th><th>Applicants</th><th>Deadline</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for item in listings %}
+        <tr>
+          <td>{{ item.title }}</td>
+          <td>{{ item.company_name }}</td>
+          <td>{{ item.state }}</td>
+          <td>{{ 'Removed' if item.removed else 'Visible' }}</td>
+          <td>{{ item.applicant_count }}</td>
+          <td>{{ item.deadline_display }}</td>
+          <td>
+            <form method="post" action="{{ url_for('moderation.listing_visibility', listing_id=item.id) }}" class="actions">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="q" value="{{ filters.q }}">
+              <label class="visually-hidden" for="reason-{{ item.id }}">Reason for {{ item.title }}</label>
+              <input id="reason-{{ item.id }}" name="reason" maxlength="500" placeholder="Reason (required)" required>
+              {% if item.removed %}
+              <input type="hidden" name="action" value="restore">
+              <button class="button" type="submit">Restore</button>
+              {% else %}
+              <input type="hidden" name="action" value="remove">
+              <button class="button button-secondary" type="submit">Remove</button>
+              {% endif %}
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-state">No listings match these filters.</p>
+  {% endif %}
+</div>
+{% endblock %}
