@@ -1,6 +1,29 @@
 """Listing queries used by student search and recommendations."""
 
+import re
 from typing import Any
+
+AMOUNT = r"([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)"
+MONTHLY_PAY = re.compile(
+    rf"(?:EGP\s*)?{AMOUNT}(?:\s*(?:-|–|to)\s*{AMOUNT})?\s*(?:EGP)?\s*(?:per month|/\s*month|monthly)?",
+    re.IGNORECASE,
+)
+
+def matches_pay(pay, minimum, maximum, category):
+    pay = pay.strip().lower()
+    if pay == 'paid':
+        return category != 'Unpaid' and minimum is None and maximum is None
+    if pay == 'unpaid':
+        low = high = 0
+    else:
+        match = MONTHLY_PAY.fullmatch(pay)
+        if not match:
+            return False
+        low = int(match[1].replace(',', ''))
+        high = int((match[2] or match[1]).replace(',', ''))
+    if category and category != ('Paid' if high else 'Unpaid'):
+        return False
+    return low <= high and (minimum is None or high >= minimum) and (maximum is None or low <= maximum)
 
 
 class ListingRepository:
@@ -17,11 +40,21 @@ class ListingRepository:
             clauses.append("(l.title LIKE ? COLLATE NOCASE OR c.name LIKE ? COLLATE NOCASE OR l.skills LIKE ? COLLATE NOCASE)")
             params.extend((like, like, like))
         for key, column in (("kind", "l.kind"), ("location", "l.location"), ("field", "l.field"),
-                            ("mode", "l.mode"), ("pay", "l.pay")):
+                            ("mode", "l.mode")):
             value = (filters.get(key) or "").strip()
             if value:
                 clauses.append(f"{column} = ? COLLATE NOCASE")
                 params.append(value)
+        pay = (filters.get('pay') or '').strip()
+        category = pay.title() if pay.lower() in ('paid', 'unpaid') else ''
+        if pay and not category:
+            clauses.append('l.pay = ? COLLATE NOCASE')
+            params.append(pay)
+        if category or filters.get('min_pay') or filters.get('max_pay'):
+            self.connection.create_function('matches_pay', 4, matches_pay, deterministic=True)
+            clauses.append('matches_pay(l.pay, ?, ?, ?)')
+            params.extend(int(filters[key]) if filters.get(key) else None for key in ('min_pay', 'max_pay'))
+            params.append(category)
         deadline = (filters.get("deadline") or "").strip()
         if deadline:
             clauses.append("date(l.deadline) <= date(?)")

@@ -3,25 +3,19 @@
 {% block content %}
 <div class="container">
   <h1>Listing recommendations</h1>
-  <form method="get" action="{{ url_for('listing_search.recommendations') }}">
+  <form class="range-form" method="get" action="{{ url_for('listing_search.recommendations') }}">
+    <div>
     <label for="ranking">Rank by</label>
     <select id="ranking" name="ranking">
       <option value="skill" {% if ranking == 'skill' %}selected{% endif %}>Skill match</option>
       <option value="deadline" {% if ranking == 'deadline' %}selected{% endif %}>Nearest deadline</option>
-    </select>
+    </select></div>
     <button type="submit">Update ranking</button>
   </form>
   <p role="status">{{ result.total }} open opportunities</p>
   {% if result.items %}
   <section class="listing-grid" aria-label="Recommendations">
-    {% for listing in result.items %}
-    <article class="card">
-      <h2><a href="{{ url_for('listing_search.detail', listing_id=listing.id) }}">{{ listing.title }}</a></h2>
-      <p>{{ listing.company_name }} · {{ listing.location }} · {{ listing.mode }}</p>
-      <p>Deadline {{ listing.deadline_display }}</p>
-      <p>{{ listing.skills }}</p>
-    </article>
-    {% endfor %}
+    {% include 'search/cards.html' %}
   </section>
   <nav class="pagination" aria-label="Recommendation pages">
     {% if result.page > 1 %}<a href="{{ url_for('listing_search.recommendations', ranking=ranking, page=result.page-1) }}">Previous</a>{% endif %}

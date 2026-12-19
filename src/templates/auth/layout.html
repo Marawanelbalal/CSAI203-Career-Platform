@@ -15,6 +15,7 @@
   <header class="portal-header">
     <a class="portal-brand" href="{{ url_for('auth.index') }}"><span class="brand-mark" aria-hidden="true">↗</span> Career Portal</a>
     {% if g.user %}
+    {% macro navigation() %}
     <nav aria-label="Account">
       <a href="{{ url_for('auth.dashboard') }}"{% if request.endpoint == 'auth.dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
       {% if g.user.role == 'Student' %}
@@ -22,6 +23,7 @@
       <a href="{{ url_for('listing_search.search') }}"{% if request.blueprint == 'listing_search' %} aria-current="page"{% endif %}>Listings</a>
       <a href="{{ url_for('resumes.library') }}"{% if request.blueprint == 'resumes' %} aria-current="page"{% endif %}>Resumes</a>
       <a href="{{ url_for('applications.list') }}"{% if request.blueprint == 'applications' %} aria-current="page"{% endif %}>Applications</a>
+      <a href="{{ url_for('student_interviews.list') }}"{% if request.blueprint == 'student_interviews' %} aria-current="page"{% endif %}>Interviews</a>
       <a href="{{ url_for('saved.list') }}"{% if request.blueprint == 'saved' %} aria-current="page"{% endif %}>Saved</a>
       {% elif g.user.role == 'Recruiter' and g.user.approval != 'Rejected' %}
       <a href="{{ url_for('listing.company') }}"{% if request.endpoint == 'listing.company' %} aria-current="page"{% endif %}>Company profile</a>
@@ -38,12 +40,20 @@
       <a href="{{ url_for('moderation.listings') }}"{% if request.endpoint == 'moderation.listings' %} aria-current="page"{% endif %}>Moderate listings</a>
       {% endif %}
       <a href="{{ url_for('notifications.inbox') }}"{% if request.blueprint == 'notifications' %} aria-current="page"{% endif %}>Notifications{% if unread_notifications %} <span class="badge" aria-label="{{ unread_notifications }} unread">{{ unread_notifications }}</span>{% endif %}</a>
+    </nav>
+    {% endmacro %}
+    <div class="wide-nav">{{ navigation() }}</div>
+    <button class="button button-secondary menu-trigger" popovertarget="portal-menu">Menu ☰</button>
+    <button class="button button-secondary account-trigger" popovertarget="portal-menu">Account ▾</button>
+    <div id="portal-menu" popover>
+      <strong>{{ g.user.full_name }}</strong>
+      <div class="small-nav">{{ navigation() }}</div>
       <a href="{{ url_for('password.change') }}"{% if request.endpoint == 'password.change' %} aria-current="page"{% endif %}>Change password</a>
       <form method="post" action="{{ url_for('auth.logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="button button-secondary" type="submit">Log out</button>
       </form>
-    </nav>
+    </div>
     {% endif %}
   </header>
   <main id="portal-content" tabindex="-1" class="{% block main_class %}{% endblock %}">

@@ -7,6 +7,17 @@ from tests.rabie_fixtures import RabieDatabaseCase
 
 
 class ListingSearchTests(RabieDatabaseCase):
+    def test_monthly_pay_matches_overlapping_ranges_before_pagination(self):
+        for i in range(11):
+            self.create_listing(title=f"Engineer {i}", pay="8,000–12,000 EGP per month")
+        self.create_listing(title="Volunteer", pay="Unpaid")
+        self.create_listing(title="Hourly", pay="12000 EGP/hour")
+        self.create_listing(title="Analyst", pay="EGP 14000")
+        page = ListingSearch.search(filters={"min_pay": "12000", "max_pay": "13000"}, page=2)
+        self.assertEqual((page.total, len(page.items)), (11, 1))
+        self.assertEqual(ListingSearch.search(filters={"max_pay": "0"}).total, 1)
+        self.assertEqual(ListingSearch.search(filters={"min_pay": "12001"}).total, 1)
+
     def test_keyword_matches_title_company_or_skill_and_combines_filters(self):
         self.create_listing(title="Backend Engineer", skills="Python, Flask", location="Giza", mode="Remote")
         self.create_listing(title="Data Intern", skills="SQL", location="Cairo", kind="Internship", mode="Hybrid")

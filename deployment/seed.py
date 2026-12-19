@@ -28,7 +28,7 @@ def local_key(path):
     return key
 
 
-def demo_resume():
+def demo_resume(name):
     stream = BytesIO()
     with ZipFile(stream, "w") as doc:
         doc.writestr("[Content_Types].xml", '''<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -38,12 +38,20 @@ def demo_resume():
         doc.writestr("_rels/.rels", '''<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
           <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
         </Relationships>''')
-        doc.writestr("word/document.xml", '''<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
-          <w:p><w:r><w:t>Nour Hassan | Computer Science | Zewail City</w:t></w:r></w:p>
+        doc.writestr("word/document.xml", f'''<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+          <w:p><w:r><w:t>{name} | Computer Science | Zewail City</w:t></w:r></w:p>
           <w:p><w:r><w:t>Skills: Python, Flask, SQL. Built a course planner with SQLite.</w:t></w:r></w:p>
         </w:body></w:document>''')
     stream.seek(0)
-    return FileStorage(stream, filename="Nour-Hassan.docx")
+    return FileStorage(stream, filename=name.replace(' ', '-') + '.docx')
+
+def add_resume(db, student, name, files):
+    upload = demo_resume(name)
+    key = FileStore.save(upload)
+    files.append(key)
+    db.execute("INSERT INTO resumes(student_id,storage_key,name,mime,size_bytes,is_default) VALUES (?,?,?,?,?,1)",
+               (student, key, upload.filename, ALLOWED_EXTENSIONS['docx'], upload.stream.getbuffer().nbytes))
+    return key, upload.filename
 
 
 def add_examples(db, admin, student, recruiter, files):
@@ -67,15 +75,11 @@ def add_examples(db, admin, student, recruiter, files):
                "SELECT ?,id,title,'Please check whether the advertised role includes a stipend.' FROM listings WHERE id=?",
                (student, design))
 
-    upload = demo_resume()
-    files.append(FileStore.save(upload))
-    mime = ALLOWED_EXTENSIONS["docx"]
-    resume = db.execute("INSERT INTO resumes(student_id,storage_key,name,mime,size_bytes,is_default) VALUES (?,?,?,?,?,1)",
-                        (student, files[0], upload.filename, mime, upload.stream.getbuffer().nbytes)).lastrowid
-    files.append(FileStore.copy_snapshot(files[0]))
+    key, filename = add_resume(db, student, 'Nour Hassan', files)
+    files.append(FileStore.copy_snapshot(key))
     application = db.execute(
         "INSERT INTO applications(student_id,listing_id,status,snapshot_key,snapshot_name,snapshot_mime) "
-        "VALUES (?,?,'Interview Scheduled',?,?,?)", (student, backend, files[1], upload.filename, mime),
+        "VALUES (?,?,'Interview Scheduled',?,?,?)", (student, backend, files[-1], filename, ALLOWED_EXTENSIONS['docx']),
     ).lastrowid
     db.executemany("INSERT INTO status_history(application_id,actor_id,status,comment) VALUES (?,?,?,?)", [
         (application, student, "Submitted", None),
@@ -83,15 +87,106 @@ def add_examples(db, admin, student, recruiter, files):
         (application, recruiter, "Interview Scheduled", "Please confirm your interview slot."),
     ])
     db.execute("INSERT INTO interview_slots(application_id,start_at,duration_minutes,mode,location_or_url) "
-               "VALUES (?,strftime('%Y-%m-%dT%H:%M:%fZ','now','+3 days'),30,'On-site','Cairo office, room 204')", (application,))
+               "VALUES (?,strftime('%Y-%m-%dT%H:%M:%fZ','now','+3 days'),30,'In person','Cairo office, room 204')", (application,))
     NotificationService.notify(db, student, "demo:interview", "You have a Backend Intern interview invitation.")
     NotificationService.notify(db, recruiter, "demo:application", "Nour Hassan applied for Backend Intern.")
 
 
+COMPANIES = ('Nile Software', 'Delta Design', 'Atlas Payments', 'Cairo Transit', 'Red Sea Health')
+ROLES = (
+    ('Backend Developer', 'Software', 'Python, Flask, SQL', 'Build APIs for customer accounts'),
+    ('Frontend Developer', 'Software', 'JavaScript, CSS', 'Create accessible registration forms'),
+    ('Data Engineer', 'Analytics', 'SQL, Python', 'Validate data imports and monitor pipelines'),
+    ('UX Researcher', 'Design', 'Research, Figma', 'Run usability sessions with new customers'),
+    ('QA Engineer', 'Software', 'Playwright, Python', 'Automate browser regression tests'),
+    ('Product Analyst', 'Analytics', 'Excel, SQL', 'Measure product adoption and retention'),
+    ('Mobile Developer', 'Software', 'Flutter, Dart', 'Improve offline access in the mobile app'),
+    ('Cloud Engineer', 'Infrastructure', 'Linux, Docker', 'Automate staging deployments'),
+    ('Business Analyst', 'Operations', 'Excel, Power BI', 'Model service demand by region'),
+    ('Visual Designer', 'Design', 'Illustrator, Figma', 'Design campaign artwork for mobile and web'),
+    ('Technical Writer', 'Content', 'Markdown, Git', 'Write tutorials for the developer portal'),
+    ('ML Engineer', 'Analytics', 'Python, PyTorch', 'Evaluate forecasting models against historical data'),
+    ('Support Specialist', 'Operations', 'CRM, English', 'Investigate support cases and document fixes'),
+    ('Database Engineer', 'Infrastructure', 'SQL, PostgreSQL', 'Review slow queries and optimize indexes'),
+    ('Content Editor', 'Content', 'Arabic, English', 'Edit bilingual help articles'),
+    ('Marketing Analyst', 'Marketing', 'Excel, Analytics', 'Compare campaign performance across channels'),
+    ('DevOps Engineer', 'Infrastructure', 'Git, Docker', 'Maintain CI workflows and build reports'),
+    ('UI Designer', 'Design', 'Figma, CSS', 'Prototype responsive dashboards'),
+    ('Finance Assistant', 'Finance', 'Excel, Accounting', 'Reconcile monthly expense records'),
+    ('Product Coordinator', 'Operations', 'Jira, Research', 'Organize product launches and collect feedback'),
+    ('Android Developer', 'Software', 'Kotlin, Git', 'Improve app startup and navigation'),
+    ('Recruiting Coordinator', 'Operations', 'Excel, Communication', 'Coordinate campus hiring events'),
+    ('BI Developer', 'Analytics', 'SQL, Power BI', 'Build dashboards for regional managers'),
+    ('Network Engineer', 'Infrastructure', 'Linux, Networking', 'Set up monitoring for branch offices'),
+    ('Full Stack Developer', 'Software', 'Python, React', 'Build an internal scheduling tool'),
+)
+
+def expand_demo(db, admin, created, files):
+    new_recruiters = [i for i in (3, 4, 5) if f'recruiter{i}@example.test' in created]
+    if not new_recruiters:
+        return
+    owners = []
+    if len(new_recruiters) == 3:
+        new_recruiters.insert(0, 1)
+    for number in new_recruiters:
+        email = f'recruiter{number}@example.test'
+        if number != 1:
+            db.execute("UPDATE recruiters SET approval='Approved', decided_by=?, "
+                       "decided_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE user_id=?", (admin, created[email]))
+        owner = db.execute("SELECT c.id, c.recruiter_id, c.name FROM companies c JOIN users u ON u.id=c.recruiter_id "
+                           "JOIN recruiters r ON r.user_id=u.id WHERE u.email=? AND r.approval='Approved' AND c.name=?",
+                           (email, COMPANIES[number-1])).fetchone()
+        if owner:
+            owners.append(tuple(owner))
+    jobs = []
+    for i in range(len(ROLES)):
+        for j, (company, recruiter, name) in enumerate(owners):
+            if name == COMPANIES[0] and i < 3:
+                continue
+            n = i * 4 + j
+            role, field, skills, task = ROLES[(i + 6*j) % len(ROLES)]
+            intern = (i + j) % 2 == 0
+            title = role + (' Intern' if intern else '')
+            salary = (3000 if intern else 12000) + (n % 11) * (500 if intern else 1500)
+            pay = f'{salary:,} EGP/month' if n % 3 else f'{salary:,}–{salary+2000:,} EGP/month'
+            if intern and n % 7 == 0:
+                pay = 'Unpaid'
+            listing = db.execute(
+                "INSERT INTO listings(company_id,title,kind,field,skills,mode,description,requirements,location,pay,openings,deadline) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now',?))",
+                (company, title, 'Internship' if intern else 'Job', field, skills, ('Remote','Hybrid','On-site')[n%3],
+                 f'{task} with the {field.lower()} team at {name}.', f'Share a project using {skills}.',
+                 ('Cairo','Giza','Alexandria','Mansoura','New Cairo')[n%5], pay, n%5+1, f'+{n%40+4} days'),
+            ).lastrowid
+            jobs.append((listing, recruiter, title))
+    for number, name, statuses in [(3, 'Salma Ahmed', ['Interview Scheduled','Submitted','Shortlisted']),
+                                   (4, 'Youssef Amin', ['Under Review','Interview Scheduled','Submitted']),
+                                   (5, 'Layla Sherif', [])]:
+        student = created.get(f'student{number}@example.test')
+        if not student:
+            continue
+        key, filename = add_resume(db, student, name, files)
+        for index, status in enumerate(statuses):
+            listing, recruiter, title = jobs[-1-index-(number-3)]
+            files.append(FileStore.copy_snapshot(key))
+            application = db.execute(
+                'INSERT INTO applications(student_id,listing_id,status,snapshot_key,snapshot_name,snapshot_mime) VALUES (?,?,?,?,?,?)',
+                (student, listing, status, files[-1], filename, ALLOWED_EXTENSIONS['docx'])).lastrowid
+            history = [(application, student, 'Submitted')]
+            if status == 'Interview Scheduled':
+                history.append((application, recruiter, 'Shortlisted'))
+                db.execute("INSERT INTO interview_slots(application_id,start_at,duration_minutes,mode,location_or_url) "
+                           "VALUES (?,strftime('%Y-%m-%dT10:00:00.000Z','now',?),45,'In person','Main office, reception')",
+                           (application, f'+{number+1} days'))
+            if status != 'Submitted':
+                history.append((application, recruiter, status))
+                NotificationService.notify(db, student, f'demo:status:{application}', f'{title}: {status}.')
+            db.executemany('INSERT INTO status_history(application_id,actor_id,status) VALUES (?,?,?)', history)
+            NotificationService.notify(db, recruiter, f'demo:application:{application}', f'{name} applied for {title}.')
+
 def seed(app=None):
     app = app or create_app()
-    if app.config["ENVIRONMENT"] == "production":
-        raise RuntimeError("Demo seeding is disabled in production.")
+    production = app.config["ENVIRONMENT"] == "production"
     database = app.extensions["database"]
     database.initialize()
     root = Path(app.instance_path)
@@ -106,6 +201,12 @@ def seed(app=None):
         ("student2@example.test", "Omar Ali", "Student", "SEED_STUDENT_2_PASSWORD"),
         ("recruiter1@example.test", "Mona Adel", "Recruiter", "SEED_RECRUITER_1_PASSWORD"),
         ("recruiter2@example.test", "Karim Samir", "Recruiter", "SEED_RECRUITER_2_PASSWORD"),
+        ("student3@example.test", "Salma Ahmed", "Student", "SEED_STUDENT_3_PASSWORD"),
+        ("student4@example.test", "Youssef Amin", "Student", "SEED_STUDENT_4_PASSWORD"),
+        ("student5@example.test", "Layla Sherif", "Student", "SEED_STUDENT_5_PASSWORD"),
+        ("recruiter3@example.test", "Dina Tarek", "Recruiter", "SEED_RECRUITER_3_PASSWORD"),
+        ("recruiter4@example.test", "Adam Mostafa", "Recruiter", "SEED_RECRUITER_4_PASSWORD"),
+        ("recruiter5@example.test", "Hana Khaled", "Recruiter", "SEED_RECRUITER_5_PASSWORD"),
     )
     credentials = []
     created = {}
@@ -137,7 +238,7 @@ def seed(app=None):
                                        "VALUES (?,'Zewail City','Computer Science',strftime('%Y','now','+2 years'),'Python, Flask, SQL')", (user_id,))
                         elif role == "Recruiter":
                             db.execute("INSERT INTO recruiters(user_id) VALUES (?)", (user_id,))
-                            company = "Nile Software" if email.startswith("recruiter1") else "Delta Design"
+                            company = COMPANIES[int(email[9])-1]
                             db.execute("INSERT INTO companies(recruiter_id,name,location,contact_email) VALUES (?,?,'Cairo',?)",
                                        (user_id, company, email))
                     if role == "Administrator":
@@ -145,17 +246,19 @@ def seed(app=None):
                     credentials.append((user_id, role, email, label))
                 if 'student1@example.test' in created and 'recruiter1@example.test' in created:
                     add_examples(db, admin, created['student1@example.test'], created['recruiter1@example.test'], files)
+                expand_demo(db, admin, created, files)
                 approvals = dict(db.execute("SELECT user_id, approval FROM recruiters"))
         except Exception:
             for file in files:
                 FileStore.discard(file)
             raise
-    print("\nLocal demo | http://localhost:8000/login")
+    print("\nPortal accounts | /login" if production else "\nLocal demo | http://localhost:8000/login")
     for user_id, role, email, label in credentials:
         if role == "Recruiter":
             role = f"{approvals[user_id]} recruiter"
         print(f"{role:22} {email:32} {label}")
-    print("\nStart: uv run --locked flask --app wsgi:app run --port 8000")
+    if not production:
+        print("\nStart: uv run --locked flask --app wsgi:app run --port 8000")
 
 
 if __name__ == "__main__":

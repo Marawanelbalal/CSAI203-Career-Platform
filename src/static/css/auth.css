@@ -72,6 +72,7 @@
 .account-choices > .error { margin-top: 0.35rem; }
 .account-type { color: var(--blue); margin-bottom: 0.45rem; }
 .dashboard-panel { margin-top: 1.5rem; }
+.dashboard-panel .button { margin: .25rem .25rem .25rem 0; }
 .dashboard-panel > :last-child { margin-bottom: 0; }
 .pending { border-inline-start: 3px solid var(--blue); }
 

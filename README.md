@@ -23,13 +23,30 @@ Create the local `.env` shown below, then run these commands from the repository
 
 ```sh
 docker build -t career-portal .
-docker run --rm -v career-portal-data:/app/instance career-portal /app/.venv/bin/flask --app wsgi:app init-db
 docker run --rm --env-file .env -p 127.0.0.1:8000:8000 -v career-portal-data:/app/instance career-portal
 ```
 
 Open <http://localhost:8000/register> to create an account. Press Ctrl+C to stop the container.
 
 The named volume holds the database and private files. Stop the app before backing up the volume. Restore the backup to a volume mounted at `/app/instance`.
+
+## Deploy on Dokploy
+
+1. Create an **Application** from the repository. Select the Dockerfile build type, `Dockerfile` at the repository root, and build context `.`. Leave the start command empty. The image initializes SQLite before starting Gunicorn.
+2. Set `CAREER_PORTAL_ENV=production` and `CAREER_PORTAL_SECRET_KEY` in **Environment Settings**. Generate the key once with `python -c "import secrets; print(secrets.token_hex(32))"`. Keep it across redeploys. Leave `CAREER_PORTAL_DATABASE` unset.
+3. Mount a named Docker **volume** such as `career-portal-data` at `/app/instance`. Use one replica on the same host, with stop-first updates. The app runs as `10001:10001`; an existing mount must be writable by that user. Do not mount over `/app`.
+4. Configure the domain with HTTPS and container port **8000** (HTTP internally). Use `/healthz` for the health check. Production cookies require HTTPS. Deploy and check the logs for database initialization and Gunicorn startup.
+5. Before opening registration, run `python -m deployment.seed` once in the running container's terminal. This creates the administrator, five students, five recruiters, 100 listings, resumes, applications and interviews. Save the printed credentials privately. To choose the administrator login, set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in Dokploy before the first seed. Rerunning preserves existing passwords and does not duplicate the examples. Keep the seed out of the start command so credentials stay out of deployment logs.
+6. Check `https://YOUR-DOMAIN/healthz` returns `ok`, sign in, and verify the account survives a redeploy. Keep the same volume and secret.
+
+**Backup and rollback:** Stop the app before copying the entire instance volume, including SQLite files, resumes and application snapshots. On the Docker host, use the actual Dokploy volume name and a private backup directory, for example:
+
+```sh
+mkdir -p -m 700 /var/backups/career-portal
+docker run --rm -v career-portal-data:/data:ro -v /var/backups/career-portal:/backup alpine tar -czf /backup/instance-$(date +%Y%m%d-%H%M%S).tgz -C /data .
+```
+
+For rollback, redeploy the previous image with the same compatible volume. If restoring data, extract the chosen archive as root into a **new** volume (`tar -xzf /backup/ARCHIVE.tgz -C /data` with the backup directory mounted read-only and the new volume at `/data`). Switch the app to that volume and verify login and downloads before retiring the old one. A restore excludes changes made after the backup.
 
 ## Run without Docker
 
@@ -53,7 +70,7 @@ uv run --locked flask --app wsgi:app run --debug --port 8000
 ```
 
 `init-db` creates `instance/career_portal.db` without clearing existing data. Set `CAREER_PORTAL_DATABASE` to use another file.
-The app loads `.env` at startup. Existing environment variables take precedence. In Dokploy, set a separate `CAREER_PORTAL_SECRET_KEY` and `CAREER_PORTAL_SECURE_COOKIES=1` in Environment Settings. The local `.env` stays out of Git and the Docker image.
+The app loads `.env` at startup. Existing environment variables take precedence. Production enables secure cookies automatically. The local `.env` stays out of Git and the Docker image.
 
 ## Storage conventions
 

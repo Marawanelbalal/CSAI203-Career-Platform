@@ -17,13 +17,19 @@ class SearchController(BaseController, MethodView):
     def get(self):
         self.requireRole(["Student"])
         filters = {key: request.args.get(key, "", type=str) for key in
-                   ("kind", "location", "field", "mode", "pay", "deadline")}
-        result = ListingSearch.search(
+                   ("kind", "location", "field", "mode", "pay", "deadline", "min_pay", "max_pay")}
+        low, high = filters['min_pay'], filters['max_pay']
+        error = None
+        if any(value and (len(value) > 9 or not value.isascii() or not value.isdecimal()) for value in (low, high)):
+            error = 'Enter whole monthly EGP amounts from 0 to 999,999,999.'
+        elif low and high and int(low) > int(high):
+            error = 'Minimum pay must not exceed maximum pay.'
+        result = None if error else ListingSearch.search(
             request.args.get("q", "", type=str), filters,
             request.args.get("page", 1, type=int), request.args.get("sort", "newest", type=str),
         )
         return self.render("search/search.html", {
-            "result": result, "filters": filters,
+            "result": result, "filters": filters, "error": error,
             "query": request.args.get("q", "", type=str),
             "sort": request.args.get("sort", "newest", type=str),
         })

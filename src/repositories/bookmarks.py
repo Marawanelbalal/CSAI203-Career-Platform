@@ -30,7 +30,7 @@ def is_saved(connection, student_id, listing_id):
 def for_student(connection, student_id):
     return connection.execute(
         """
-        SELECT l.id, l.title, l.kind, l.location, l.mode, l.deadline,
+        SELECT l.id, l.title, l.kind, l.location, l.mode, l.deadline, l.pay,
                c.name AS company_name, b.created_at AS saved_at,
                CASE WHEN l.state = 'Open' AND l.removed = 0
                          AND datetime(l.deadline) >= datetime('now')

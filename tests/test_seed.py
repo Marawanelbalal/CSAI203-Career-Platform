@@ -22,8 +22,10 @@ class SeedDataTests(unittest.TestCase):
                 self.assertIsNotNone(authenticate(database, email, password))
         with database.connection() as db:
             self.assertEqual(dict(db.execute("SELECT role, count(*) FROM users GROUP BY role")),
-                             {"Administrator": 1, "Student": 2, "Recruiter": 2})
+                             {"Administrator": 1, "Student": 5, "Recruiter": 5})
             self.assertEqual(dict(db.execute("SELECT approval, count(*) FROM recruiters GROUP BY approval")),
-                             {"Approved": 1, "Pending": 1})
-            self.assertEqual(db.execute("SELECT count(*) FROM listings").fetchone()[0], 3)
-            self.assertEqual(db.execute("SELECT count(*) FROM interview_slots").fetchone()[0], 1)
+                             {"Approved": 4, "Pending": 1})
+            self.assertEqual(db.execute("SELECT count(*) FROM listings").fetchone()[0], 100)
+            self.assertEqual(db.execute("SELECT count(*) FROM resumes").fetchone()[0], 4)
+            self.assertEqual(db.execute("SELECT count(*) FROM applications").fetchone()[0], 7)
+            self.assertEqual(db.execute("SELECT count(*) FROM interview_slots").fetchone()[0], 3)

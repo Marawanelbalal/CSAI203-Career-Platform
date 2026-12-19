@@ -54,6 +54,7 @@
       <div class="field">
         <label for="pay">Pay</label>
         <input class="field-control" id="pay" name="pay" maxlength="80" placeholder="8,000 EGP per month" value="{{ values.pay or '' }}" required{{ invalid('pay') }}>
+        <p class="hint">For pay filters, enter a monthly amount or range, e.g. 8,000–12,000 EGP, or Unpaid.</p>
         {{ error_for('pay') }}
       </div>
       <div class="field">

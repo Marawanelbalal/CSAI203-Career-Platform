@@ -8,7 +8,7 @@
     {% for listing in saved %}<article class="card">
       <h2>{% if listing.available %}<a href="{{ url_for('listing_search.detail', listing_id=listing.id) }}">{{ listing.title }}</a>{% else %}{{ listing.title }}{% endif %}</h2>
       <p>{{ listing.company_name }} · {{ listing.location }} · {{ listing.mode }}</p>
-      <p>{{ listing.kind }} · Deadline {{ listing.deadline_display }}</p>
+      <p>{{ listing.kind }} · {{ listing.pay }} · Deadline {{ listing.deadline_display }}</p>
       <p>{% if listing.available %}<span class="badge">Open</span>{% else %}<span class="badge">No longer open</span>{% endif %} · Saved {{ listing.saved_display }}</p>
       <form method="post" action="{{ url_for('saved.remove', listing_id=listing.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

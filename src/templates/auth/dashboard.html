@@ -6,13 +6,41 @@
 <h1>Welcome, {{ user.full_name }}</h1>
 {% if user.role == 'Student' %}
 <section class="portal-panel dashboard-panel">
+  <h2>Opportunities</h2>
+  <p>Compare pay and deadlines, or start with roles that match your skills.</p>
+  <a class="button" href="{{ url_for('listing_search.search') }}">Find opportunities</a>
+  <a class="button button-secondary" href="{{ url_for('listing_search.recommendations') }}">Recommendations</a>
+</section>
+<section class="portal-panel dashboard-panel">
+  <h2>Applications and interviews</h2>
+  <a class="button button-secondary" href="{{ url_for('applications.list') }}">Track applications</a>
+  <a class="button button-secondary" href="{{ url_for('student_interviews.list') }}">Interview invitations</a>
+  <a class="button button-secondary" href="{{ url_for('resumes.library') }}">Manage resumes</a>
+</section>
+<section class="portal-panel dashboard-panel">
   <h2>Your student profile</h2>
   <p>Add your education, skills, and contact details so your profile is ready for applications.</p>
   <a class="button" href="{{ url_for('profile.edit') }}">Edit your student profile <span aria-hidden="true">→</span></a>
 </section>
+{% elif user.role == 'Administrator' %}
+<section class="portal-panel dashboard-panel">
+  <h2>Review queue</h2>
+  <a class="button" href="{{ url_for('approval.pending') }}">Pending recruiters</a>
+  <a class="button button-secondary" href="{{ url_for('listing_reports.queue') }}">Listing reports</a>
+  <a class="button button-secondary" href="{{ url_for('reports.index') }}">Statistics</a>
+</section>
+{% elif user.approval == 'Approved' %}
+<section class="portal-panel dashboard-panel">
+  <h2>Recruiting</h2>
+  <p>Open a listing to review applicants, shortlist candidates and schedule interviews.</p>
+  <a class="button" href="{{ url_for('listing.mine') }}">Review listings and applicants</a>
+  <a class="button button-secondary" href="{{ url_for('listing.publish') }}">Post listing</a>
+  <a class="button button-secondary" href="{{ url_for('interview_schedule.list') }}">Upcoming interviews</a>
+</section>
 {% elif user.approval == 'Pending' %}
 <section class="portal-panel dashboard-panel pending">
   <h2>Pending approval</h2>
+  <a href="{{ url_for('listing.company') }}">Review company profile</a>
   <p>Administrators review your company and contact details before you can publish listings or review applicants.</p>
 </section>
 {% elif user.approval == 'Rejected' %}

@@ -2,28 +2,41 @@
 {% block title %}Find opportunities{% endblock %}
 {% block content %}
 <div class="container">
-  <h1>Find opportunities</h1>
-  <p><a class="button secondary" href="{{ url_for('listing_search.recommendations') }}">Listing recommendations</a></p>
-  <form method="get" action="{{ url_for('listing_search.search') }}" class="filter-grid">
-    <div><label for="q">Keyword</label><input id="q" name="q" value="{{ query }}" placeholder="Title, company, or skill"></div>
+  <div class="search-heading">
+    <h1>Find opportunities</h1>
+    <a href="{{ url_for('listing_search.recommendations') }}">Listing recommendations →</a>
+  </div>
+  <form method="get" action="{{ url_for('listing_search.search') }}" class="search-form">
+    <div class="search-bar">
+      <div class="field"><label for="q">Keyword</label><input type="search" id="q" name="q" value="{{ query }}" placeholder="Title, company, or skill"></div>
+      {% for key, label in [('min_pay','Min'), ('max_pay','Max')] %}
+      <div class="field"><label for="{{ key }}">{{ label }} EGP/month</label><input id="{{ key }}" name="{{ key }}" type="number" min="0" max="999999999" inputmode="numeric" placeholder="Any" value="{{ filters[key] }}"{% if error %} aria-invalid="true" aria-describedby="pay-error"{% endif %}></div>
+      {% endfor %}
+      <button type="submit">Search</button>
+    </div>
+    {% if error %}<p role="alert" class="error" id="pay-error">{{ error }}</p>{% endif %}
+    <div class="filter-options">
+    <details {% if filters.kind or filters.location or filters.field or filters.mode or filters.pay or filters.deadline or sort == 'deadline' %}open{% endif %}>
+    <summary>More filters &amp; sorting</summary>
+    <div class="filter-grid">
     <div><label for="kind">Type</label><select id="kind" name="kind"><option value="">All</option>{% for value in ['Internship','Job'] %}<option value="{{ value }}" {% if filters.kind == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
     <div><label for="location">Location</label><input id="location" name="location" value="{{ filters.location }}"></div>
     <div><label for="field">Field</label><input id="field" name="field" value="{{ filters.field }}"></div>
-    <div><label for="mode">Work mode</label><input id="mode" name="mode" value="{{ filters.mode }}"></div>
-    <div><label for="pay">Pay</label><input id="pay" name="pay" value="{{ filters.pay }}"></div>
+    {% for key, label, options in [('mode','Work mode',['Remote','Hybrid','On-site']), ('pay','Pay',['Paid','Unpaid'])] %}
+    <div><label for="{{ key }}">{{ label }}</label><select id="{{ key }}" name="{{ key }}"><option value="">All</option>{% for value in options %}<option {% if filters[key] == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
+    {% endfor %}
     <div><label for="deadline">Deadline on or before</label><input id="deadline" name="deadline" type="date" value="{{ filters.deadline }}"></div>
     <div><label for="sort">Sort</label><select id="sort" name="sort"><option value="newest" {% if sort != 'deadline' %}selected{% endif %}>Newest</option><option value="deadline" {% if sort == 'deadline' %}selected{% endif %}>Nearest deadline</option></select></div>
-    <div class="filter-actions"><button type="submit">Search</button><a class="button secondary" href="{{ url_for('listing_search.search') }}">Clear filters</a></div>
+    <div class="filter-actions"><button type="submit">Apply filters</button></div>
+    </div>
+    </details>
+    <a href="{{ url_for('listing_search.search') }}">Clear filters</a>
+    </div>
   </form>
+  {% if result %}
   <p role="status">{{ result.total }} opportunities found</p>
   {% if result.items %}<section class="listing-grid" aria-label="Search results">
-    {% for listing in result.items %}<article class="card">
-      <h2><a href="{{ url_for('listing_search.detail', listing_id=listing.id) }}">{{ listing.title }}</a></h2>
-      <p>{{ listing.company_name }} · {{ listing.location }} · {{ listing.mode }}</p>
-      <p>{{ listing.kind }} · {{ listing.field }} · Deadline {{ listing.deadline_display }}</p>
-      <p>{{ listing.skills }}</p>
-      <a class="button" href="{{ url_for('listing_search.detail', listing_id=listing.id) }}">View opportunity</a>
-    </article>{% endfor %}
+    {% include 'search/cards.html' %}
   </section>
   <nav class="pagination" aria-label="Search result pages">
     {% if result.page > 1 %}<a href="{{ url_for('listing_search.search', q=query, page=result.page-1, sort=sort, **filters) }}">Previous</a>{% endif %}
@@ -31,5 +44,6 @@
     {% if result.page < result.pages %}<a href="{{ url_for('listing_search.search', q=query, page=result.page+1, sort=sort, **filters) }}">Next</a>{% endif %}
   </nav>
   {% else %}<p class="empty-state">No opportunities match these filters. Try a broader search or clear the filters.</p>{% endif %}
+  {% endif %}
 </div>
 {% endblock %}
