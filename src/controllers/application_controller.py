@@ -1,12 +1,13 @@
 """Student application submission, withdrawal, and tracking routes."""
 
-from flask import Blueprint, flash, redirect, request, session, url_for
+from flask import Blueprint, Response, current_app, flash, redirect, request, session, url_for
 from flask.views import MethodView
 
 from src.controllers.base_controller import BaseController
 from src.models.application import Application, ApplicationError
 from src.models.listing_search import ListingSearch
 from src.models.resume import Resume
+from src.models.status_history_entry import StatusHistoryEntry
 
 bp = Blueprint("applications", __name__)
 
@@ -59,6 +60,15 @@ class ApplicationHistoryController(BaseController, MethodView):
         })
 
 
+class HistoryExportController(BaseController, MethodView):
+    def get(self):
+        student = self.requireRole("Student")
+        rows = StatusHistoryEntry.export_csv(current_app.extensions["database"], student["id"])
+        return Response(rows, mimetype="text/csv", headers={
+            "Content-Disposition": 'attachment; filename="application-history.csv"',
+        })
+
+
 class WithdrawalController(BaseController, MethodView):
     def post(self, application_id: int):
         self.requireRole(["Student"])
@@ -72,5 +82,6 @@ class WithdrawalController(BaseController, MethodView):
 
 bp.add_url_rule("/listings/<int:listing_id>/apply", view_func=ApplyController.as_view("apply"), methods=["GET", "POST"])
 bp.add_url_rule("/applications", view_func=ApplicationListController.as_view("list"), methods=["GET"])
+bp.add_url_rule("/applications/history.csv", view_func=HistoryExportController.as_view("export"))
 bp.add_url_rule("/applications/<int:application_id>/history", view_func=ApplicationHistoryController.as_view("history"), methods=["GET"])
 bp.add_url_rule("/applications/<int:application_id>/withdraw", view_func=WithdrawalController.as_view("withdraw"), methods=["POST"])
