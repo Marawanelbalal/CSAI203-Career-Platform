@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
-from src.models import audit_entry
 from src.models.time_utils import format_cairo
+from src.repositories import moderation_store, audit
 from src.services.database import Database
 from src.services.notification_service import NotificationService
 
@@ -23,22 +23,10 @@ def clean_reason(reason: str) -> tuple[str, str | None]:
 
 
 def search_accounts(database: Database, query: str = "", role: str = "", state: str = "") -> list[dict]:
-    clauses, parameters = [], []
-    if query.strip():
-        clauses.append("(email LIKE ? COLLATE NOCASE OR full_name LIKE ? COLLATE NOCASE)")
-        parameters += [f"%{query.strip()}%"] * 2
-    if role in ROLES:
-        clauses.append("role = ?")
-        parameters.append(role)
-    if state in ACCOUNT_STATES:
-        clauses.append("state = ?")
-        parameters.append(state)
-    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    role = role if role in ROLES else ""
+    state = state if state in ACCOUNT_STATES else ""
     with database.connection() as connection:
-        rows = connection.execute(
-            f"SELECT id, full_name, email, role, state, created_at FROM users {where} ORDER BY created_at DESC, id DESC LIMIT ?",
-            (*parameters, SEARCH_LIMIT),
-        ).fetchall()
+        rows = moderation_store.search_accounts(connection, query, role, state, SEARCH_LIMIT)
     accounts = []
     for row in rows:
         account = dict(row)
@@ -57,16 +45,14 @@ def set_account_state(database: Database, admin_id: int, user_id: int, state: st
         return {"account": reason_error}
 
     with database.transaction() as connection:
-        account = connection.execute("SELECT id, state FROM users WHERE id = ?", (user_id,)).fetchone()
+        account = moderation_store.account(connection, user_id)
         if account is None:
             return None
         if account["state"] == state:
             return {"account": f"This account is already {state.lower()}."}
-        connection.execute(
-            "UPDATE users SET state = ?, session_version = session_version + 1 WHERE id = ?", (state, user_id)
-        )
+        moderation_store.set_state(connection, user_id, state)
         action = "Suspended account" if state == "Suspended" else "Reactivated account"
-        audit_entry.record(connection, admin_id, action, reason=reason, target_user_id=user_id)
+        audit.record(connection, admin_id, action, reason=reason, target_user_id=user_id)
         message = (
             "Your account was suspended by an administrator."
             if state == "Suspended"
@@ -79,28 +65,8 @@ def set_account_state(database: Database, admin_id: int, user_id: int, state: st
 
 
 def search_listings(database: Database, query: str = "", visibility: str = "") -> list[dict]:
-    clauses, parameters = [], []
-    if query.strip():
-        clauses.append("(listings.title LIKE ? COLLATE NOCASE OR companies.name LIKE ? COLLATE NOCASE)")
-        parameters += [f"%{query.strip()}%"] * 2
-    if visibility == "visible":
-        clauses.append("listings.removed = 0")
-    elif visibility == "removed":
-        clauses.append("listings.removed = 1")
-    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
     with database.connection() as connection:
-        rows = connection.execute(
-            f"""
-            SELECT listings.id, listings.title, listings.state, listings.removed, listings.deadline,
-                   companies.name AS company_name,
-                   (SELECT COUNT(*) FROM applications WHERE applications.listing_id = listings.id) AS applicant_count
-            FROM listings JOIN companies ON companies.id = listings.company_id
-            {where}
-            ORDER BY listings.created_at DESC, listings.id DESC
-            LIMIT ?
-            """,
-            (*parameters, SEARCH_LIMIT),
-        ).fetchall()
+        rows = moderation_store.search_listings(connection, query, visibility, SEARCH_LIMIT)
     listings = []
     for row in rows:
         item = dict(row)
@@ -117,30 +83,18 @@ def set_listing_removed(database: Database, admin_id: int, listing_id: int, remo
         return {"listing": "Enter a reason before removing or restoring a listing."}
 
     with database.transaction() as connection:
-        listing = connection.execute(
-            """
-            SELECT listings.id, listings.title, listings.removed, companies.recruiter_id
-            FROM listings JOIN companies ON companies.id = listings.company_id
-            WHERE listings.id = ?
-            """,
-            (listing_id,),
-        ).fetchone()
+        listing = moderation_store.listing(connection, listing_id)
         if listing is None:
             return None
         if bool(listing["removed"]) == removed:
             return {"listing": "This listing is already removed." if removed else "This listing is already visible."}
-        connection.execute("UPDATE listings SET removed = ? WHERE id = ?", (int(removed), listing_id))
+        moderation_store.set_removed(connection, listing_id, removed)
         action = "Removed listing" if removed else "Restored listing"
-        audit_entry.record(connection, admin_id, action, reason=reason, target_listing_id=listing_id)
+        audit.record(connection, admin_id, action, reason=reason, target_listing_id=listing_id)
 
         verb = "removed" if removed else "restored"
         affected = {listing["recruiter_id"]}
-        affected.update(
-            row["student_id"] for row in connection.execute(
-                "SELECT DISTINCT student_id FROM applications WHERE listing_id = ? AND status <> 'Withdrawn'",
-                (listing_id,),
-            )
-        )
+        affected.update(moderation_store.affected_students(connection, listing_id))
         for user_id in affected:
             NotificationService.notify(
                 connection, user_id, event_key(f"listing:{listing_id}:{verb}"),

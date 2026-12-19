@@ -13,6 +13,7 @@ from src.models.status_history_entry import StatusHistoryEntry
 from src.services.file_store import FileStore
 from src.services.notification_service import NotificationService
 from src.models.time_utils import format_cairo
+from src.repositories import applicants
 from src.repositories.student_workflows import StudentWorkflowRepository
 
 STATUSES = (
@@ -157,30 +158,20 @@ class Application:
 
         database = _database()
         with database.transaction() as connection:
-            row = connection.execute(
-                "SELECT a.student_id, a.listing_id, a.status FROM applications a "
-                "JOIN listings l ON l.id = a.listing_id JOIN companies c ON c.id = l.company_id "
-                "JOIN recruiters r ON r.user_id = c.recruiter_id "
-                "WHERE a.id = ? AND c.recruiter_id = ? AND r.approval = 'Approved'",
-                (application_id, recruiter_id),
-            ).fetchone()
+            row = applicants.for_status_change(connection, application_id, recruiter_id)
             if row is None:
                 raise ApplicationError("Application not found.")
             if row["status"] == status:
                 raise ApplicationError("The application already has that status.")
             if status in ACTIVE_STATUSES:
-                duplicate = connection.execute(
-                    "SELECT 1 FROM applications WHERE student_id = ? AND listing_id = ? AND id <> ? "
-                    "AND status NOT IN ('Rejected','Withdrawn') LIMIT 1",
-                    (row["student_id"], row["listing_id"], application_id),
-                ).fetchone()
+                duplicate = StudentWorkflowRepository(connection).active_application(
+                    row["student_id"], row["listing_id"], excluding=application_id
+                )
                 if duplicate:
                     raise ApplicationError(
                         "This change would create two active applications for the listing."
                     )
-            connection.execute(
-                "UPDATE applications SET status = ? WHERE id = ?", (status, application_id)
-            )
+            applicants.set_status(connection, application_id, status)
             StatusHistoryEntry.record(connection, application_id, recruiter_id, status, note or None)
             cls._notify(
                 connection,

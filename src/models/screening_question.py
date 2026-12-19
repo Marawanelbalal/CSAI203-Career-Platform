@@ -1,5 +1,3 @@
-import sqlite3
-
 MAX_QUESTIONS = 5
 PROMPT_LIMIT = 300
 
@@ -11,10 +9,3 @@ def clean_prompts(prompts: list[str]) -> tuple[list[str], str | None]:
     if any(len(prompt) > PROMPT_LIMIT for prompt in cleaned):
         return cleaned, f"Keep each question to {PROMPT_LIMIT} characters or fewer."
     return cleaned, None
-
-
-def save_questions(connection: sqlite3.Connection, listing_id: int, prompts: list[str]) -> None:
-    connection.executemany(
-        "INSERT INTO questions (listing_id, position, prompt) VALUES (?, ?, ?)",
-        [(listing_id, position, prompt) for position, prompt in enumerate(prompts)],
-    )

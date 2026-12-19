@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 
 from src.models.status_history_entry import StatusHistoryEntry
 from src.models.time_utils import format_cairo
+from src.repositories import interviews, applicants
 from src.services.database import Database
 from src.services.notification_service import NotificationService
 
@@ -14,27 +15,6 @@ MODES = ("In person", "Online", "Phone")
 MIN_MINUTES, MAX_MINUTES = 15, 180
 LOCATION_LIMIT = 300
 BLOCKING_STATES = ("Proposed", "Accepted", "Reschedule requested")
-
-OWNED_APPLICATION = """
-    SELECT applications.id, applications.status, applications.student_id, listings.title
-    FROM applications
-    JOIN listings ON listings.id = applications.listing_id
-    JOIN companies ON companies.id = listings.company_id
-    JOIN recruiters ON recruiters.user_id = companies.recruiter_id
-    JOIN users ON users.id = recruiters.user_id
-    WHERE applications.id = ? AND companies.recruiter_id = ? AND recruiters.approval = 'Approved' AND users.state = 'Active'
-"""
-
-OWNED_SLOT = """
-    SELECT interview_slots.*, applications.status AS application_status, applications.student_id, listings.title
-    FROM interview_slots
-    JOIN applications ON applications.id = interview_slots.application_id
-    JOIN listings ON listings.id = applications.listing_id
-    JOIN companies ON companies.id = listings.company_id
-    JOIN recruiters ON recruiters.user_id = companies.recruiter_id
-    JOIN users ON users.id = recruiters.user_id
-    WHERE interview_slots.id = ? AND companies.recruiter_id = ? AND recruiters.approval = 'Approved' AND users.state = 'Active'
-"""
 
 
 def utc_text(moment: datetime) -> str:
@@ -77,19 +57,10 @@ def validate_slot(fields: dict[str, str]) -> tuple[dict, dict[str, str]]:
 
 
 def find_conflict(connection: sqlite3.Connection, recruiter_id: int, student_id: int, values: dict, ignore_slot_id: int = 0) -> str | None:
-    overlap = f"""
-        SELECT 1 FROM interview_slots
-        JOIN applications ON applications.id = interview_slots.application_id
-        JOIN listings ON listings.id = applications.listing_id
-        JOIN companies ON companies.id = listings.company_id
-        WHERE interview_slots.id <> ? AND interview_slots.state IN ({', '.join('?' for _ in BLOCKING_STATES)})
-          AND datetime(interview_slots.start_at) < datetime(?)
-          AND datetime(interview_slots.start_at, '+' || interview_slots.duration_minutes || ' minutes') > datetime(?)
-    """
-    window = (ignore_slot_id, *BLOCKING_STATES, values["end_utc"], values["start_utc"])
-    if connection.execute(overlap + " AND companies.recruiter_id = ? LIMIT 1", (*window, recruiter_id)).fetchone():
+    conflict = interviews.conflict(connection, recruiter_id, student_id, values, ignore_slot_id, BLOCKING_STATES)
+    if conflict == "recruiter":
         return "You already have an interview that overlaps this time."
-    if connection.execute(overlap + " AND applications.student_id = ? LIMIT 1", (*window, student_id)).fetchone():
+    if conflict == "student":
         return "The student is not available at this time. Choose another time."
     return None
 
@@ -100,14 +71,14 @@ def notify_student(connection: sqlite3.Connection, student_id: int, slot_id: int
 
 def get_application(database: Database, recruiter_id: int, application_id: int) -> dict | None:
     with database.connection() as connection:
-        row = connection.execute(OWNED_APPLICATION, (application_id, recruiter_id)).fetchone()
+        row = interviews.owned_application(connection, application_id, recruiter_id)
     return dict(row) if row else None
 
 
 def schedule(database: Database, recruiter_id: int, application_id: int, fields: dict[str, str]) -> tuple[dict[str, str] | None, int | None]:
     values, errors = validate_slot(fields)
     with database.transaction() as connection:
-        application = connection.execute(OWNED_APPLICATION, (application_id, recruiter_id)).fetchone()
+        application = interviews.owned_application(connection, application_id, recruiter_id)
         if application is None:
             return None, None
         if application["status"] != "Shortlisted":
@@ -118,11 +89,8 @@ def schedule(database: Database, recruiter_id: int, application_id: int, fields:
         if conflict:
             return {"start": conflict}, None
 
-        slot_id = connection.execute(
-            "INSERT INTO interview_slots (application_id, start_at, duration_minutes, mode, location_or_url) VALUES (?, ?, ?, ?, ?)",
-            (application_id, values["start_utc"], int(values["duration"]), values["mode"], values["location_or_url"]),
-        ).lastrowid
-        connection.execute("UPDATE applications SET status = 'Interview Scheduled' WHERE id = ?", (application_id,))
+        slot_id = interviews.schedule(connection, application_id, values)
+        applicants.set_status(connection, application_id, "Interview Scheduled")
         StatusHistoryEntry.record(connection, application_id, recruiter_id, "Interview Scheduled")
         notify_student(
             connection, application["student_id"], slot_id,
@@ -133,20 +101,7 @@ def schedule(database: Database, recruiter_id: int, application_id: int, fields:
 
 def upcoming_for_recruiter(database: Database, recruiter_id: int) -> list[dict]:
     with database.connection() as connection:
-        rows = connection.execute(
-            """
-            SELECT interview_slots.*, applications.status AS application_status, listings.title, users.full_name
-            FROM interview_slots
-            JOIN applications ON applications.id = interview_slots.application_id
-            JOIN users ON users.id = applications.student_id
-            JOIN listings ON listings.id = applications.listing_id
-            JOIN companies ON companies.id = listings.company_id
-            WHERE companies.recruiter_id = ? AND interview_slots.state <> 'Canceled'
-              AND datetime(interview_slots.start_at, '+' || interview_slots.duration_minutes || ' minutes') >= datetime('now')
-            ORDER BY datetime(interview_slots.start_at), interview_slots.id
-            """,
-            (recruiter_id,),
-        ).fetchall()
+        rows = interviews.upcoming(connection, recruiter_id)
     slots = []
     for row in rows:
         slot = dict(row)
@@ -157,7 +112,7 @@ def upcoming_for_recruiter(database: Database, recruiter_id: int) -> list[dict]:
 
 def get_for_edit(database: Database, recruiter_id: int, slot_id: int) -> dict | None:
     with database.connection() as connection:
-        row = connection.execute(OWNED_SLOT + " AND interview_slots.state <> 'Canceled'", (slot_id, recruiter_id)).fetchone()
+        row = interviews.owned_slot(connection, slot_id, recruiter_id)
     if row is None:
         return None
     return {
@@ -173,7 +128,7 @@ def get_for_edit(database: Database, recruiter_id: int, slot_id: int) -> dict | 
 def reschedule(database: Database, recruiter_id: int, slot_id: int, fields: dict[str, str]) -> dict[str, str] | None:
     values, errors = validate_slot(fields)
     with database.transaction() as connection:
-        slot = connection.execute(OWNED_SLOT + " AND interview_slots.state <> 'Canceled'", (slot_id, recruiter_id)).fetchone()
+        slot = interviews.owned_slot(connection, slot_id, recruiter_id)
         if slot is None:
             return None
         if errors:
@@ -182,15 +137,7 @@ def reschedule(database: Database, recruiter_id: int, slot_id: int, fields: dict
         if conflict:
             return {"start": conflict}
 
-        connection.execute(
-            """
-            UPDATE interview_slots
-            SET start_at = ?, duration_minutes = ?, mode = ?, location_or_url = ?, state = 'Proposed', response_comment = NULL,
-                updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-            WHERE id = ?
-            """,
-            (values["start_utc"], int(values["duration"]), values["mode"], values["location_or_url"], slot_id),
-        )
+        interviews.reschedule(connection, slot_id, values)
         notify_student(
             connection, slot["student_id"], slot_id,
             f"Your interview for “{slot['title']}” was moved to {format_cairo(values['start_utc'])}. Please respond again.",
@@ -200,15 +147,12 @@ def reschedule(database: Database, recruiter_id: int, slot_id: int, fields: dict
 
 def cancel(database: Database, recruiter_id: int, slot_id: int) -> bool:
     with database.transaction() as connection:
-        slot = connection.execute(OWNED_SLOT + " AND interview_slots.state <> 'Canceled'", (slot_id, recruiter_id)).fetchone()
+        slot = interviews.owned_slot(connection, slot_id, recruiter_id)
         if slot is None:
             return False
-        connection.execute(
-            "UPDATE interview_slots SET state = 'Canceled', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?",
-            (slot_id,),
-        )
+        interviews.cancel(connection, slot_id)
         if slot["application_status"] == "Interview Scheduled":
-            connection.execute("UPDATE applications SET status = 'Shortlisted' WHERE id = ?", (slot["application_id"],))
+            applicants.set_status(connection, slot["application_id"], "Shortlisted")
             StatusHistoryEntry.record(connection, slot["application_id"], recruiter_id, "Shortlisted", "Interview canceled")
         notify_student(connection, slot["student_id"], slot_id, f"Your interview for “{slot['title']}” was canceled.")
     return True

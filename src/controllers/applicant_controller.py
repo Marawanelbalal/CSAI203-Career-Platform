@@ -4,7 +4,6 @@ from flask.views import MethodView
 from src.controllers.base_controller import BaseController
 from src.models import applicant_note, applicant_review
 from src.models.application import STATUSES
-from src.services.file_store import FileStore, FileStoreError
 
 bp = Blueprint("applicants", __name__, url_prefix="/recruiter")
 
@@ -61,15 +60,14 @@ class ApplicantNoteController(DossierController):
 class SnapshotController(BaseController, MethodView):
     def get(self, application_id: int):
         user = self.requireApprovedRecruiter()
-        snapshot = applicant_review.get_snapshot(current_app.extensions["database"], user["id"], application_id)
+        try:
+            snapshot = applicant_review.get_snapshot(current_app.extensions["database"], user["id"], application_id)
+        except FileNotFoundError:
+            abort(404)
         if snapshot is None:
             self.deny()
-        try:
-            stream = FileStore.open(snapshot["snapshot_key"])
-        except FileStoreError:
-            abort(404)
         return send_file(
-            stream, mimetype=snapshot["snapshot_mime"], as_attachment=True, download_name=snapshot["snapshot_name"],
+            snapshot["stream"], mimetype=snapshot["mime"], as_attachment=True, download_name=snapshot["name"],
         )
 
 
