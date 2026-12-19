@@ -46,6 +46,21 @@
   {% endif %}
 </section>
 
+<section class="portal-panel" aria-labelledby="note-title">
+  <h2 id="note-title">Private note</h2>
+  <p class="hint">Only you can see this note. It is never shown to the student or included in exports and notifications.</p>
+  <form method="post" action="{{ url_for('applicants.note', application_id=dossier.id) }}" class="profile-form" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field">
+      <label for="note">Note</label>
+      <textarea class="field-control" id="note" name="note" rows="5" maxlength="2000"{% if note_errors.get('note') %} aria-invalid="true" aria-describedby="note-error"{% endif %}>{{ note.draft if note.draft is defined else note.body }}</textarea>
+      {% if note_errors.get('note') %}<p class="error" id="note-error">{{ note_errors.note }}</p>{% endif %}
+      {% if note.updated_display %}<p class="hint">Last saved {{ note.updated_display }}.</p>{% endif %}
+    </div>
+    <div class="form-actions"><button class="button" type="submit">Save note</button></div>
+  </form>
+</section>
+
 <section class="portal-panel" aria-labelledby="status-title">
   <h2 id="status-title">Update status</h2>
   <form method="post" action="{{ url_for('application_review.change_status', application_id=dossier.id) }}" class="profile-form" novalidate>
