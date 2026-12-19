@@ -42,6 +42,7 @@ class DossierController(BaseController, MethodView):
 
 class ApplicantNoteController(DossierController):
     def get(self, application_id: int):
+        self.requireApprovedRecruiter()
         return redirect(url_for("applicants.dossier", application_id=application_id), code=303)
 
     def post(self, application_id: int):
