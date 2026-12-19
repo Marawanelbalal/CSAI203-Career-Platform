@@ -20,7 +20,7 @@ from src.controllers.listing_controller import listing
 from src.controllers.rabie_routes import register_rabie_blueprints
 from src.controllers.saved_controller import bp as saved
 from src.models.notification import Notification
-from src.services.database import Database
+from src.repositories.database import Database, close_request_connection
 
 
 def create_app(config: dict | None = None) -> Flask:
@@ -35,6 +35,7 @@ def create_app(config: dict | None = None) -> Flask:
         if key_path.is_file():
             app.secret_key = key_path.read_text(encoding="ascii").strip()
     app.extensions["database"] = database
+    app.teardown_request(close_request_connection)
     app.register_blueprint(auth)
     app.register_blueprint(profile)
     app.register_blueprint(listing) 

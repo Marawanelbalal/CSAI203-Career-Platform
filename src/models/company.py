@@ -1,6 +1,7 @@
 import re
 
 from src.models.validation import email_error, label_error, text_error
+from src.repositories import recruiters
 from src.services.database import Database
 
 COMPANY_FIELDS = ("name", "industry", "size", "location", "website", "description", "contact_email")
@@ -10,15 +11,7 @@ TEXT_LIMITS = {"name": 150, "industry": 100, "location": 120, "website": 200, "c
 
 def get_company(database: Database, recruiter_id: int) -> dict | None:
     with database.connection() as connection:
-        company = connection.execute(
-            """
-            SELECT companies.name, industry, size, location, website, description, contact_email
-            FROM companies
-            JOIN recruiters ON recruiters.user_id = companies.recruiter_id
-            WHERE companies.recruiter_id = ? AND recruiters.approval <> 'Rejected'
-            """,
-            (recruiter_id,),
-        ).fetchone()
+        company = recruiters.company(connection, recruiter_id)
     return dict(company) if company else None
 
 
@@ -62,27 +55,7 @@ def update_company(database: Database, recruiter_id: int, fields: dict[str, str]
         return errors
 
     with database.transaction() as connection:
-        updated = connection.execute(
-            """
-            UPDATE companies
-            SET name = ?, industry = ?, size = ?, location = ?, website = ?, description = ?, contact_email = ?
-            WHERE recruiter_id = ? AND EXISTS (
-                SELECT 1 FROM recruiters JOIN users ON users.id = recruiters.user_id
-                WHERE recruiters.user_id = companies.recruiter_id
-                  AND recruiters.approval <> 'Rejected' AND users.state = 'Active'
-            )
-            """,
-            (
-                values["name"],
-                values["industry"] or None,
-                values["size"] or None,
-                values["location"] or None,
-                values["website"] or None,
-                values["description"] or None,
-                values["contact_email"] or None,
-                recruiter_id,
-            ),
-        )
-    if not updated.rowcount:
+        updated = recruiters.update_company(connection, recruiter_id, values)
+    if not updated:
         return None
     return {}

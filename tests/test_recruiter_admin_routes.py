@@ -1,7 +1,29 @@
 from datetime import datetime, timedelta
+from io import BytesIO
 from zoneinfo import ZoneInfo
 
 from tests.test_applicant_review import ApplicantFixture
+
+
+class ApplicationRouteTests(ApplicantFixture):
+    def test_student_applies_and_sees_recruiter_decision(self):
+        self.add_account("candidate@example.test", "Student")
+        self.login("candidate@example.test")
+        self.post("/profile/resumes", {"resume": (BytesIO(b"%PDF-1.4"), "cv.pdf")})
+        apply = f"/listings/{self.listing_id}/apply"
+        denied = self.post(apply, {"resume_id": 1}, follow_redirects=True)
+        self.assertIn(b"Complete your name", denied.data)
+        self.post("/profile", {"full_name": "Mona Hassan", "university": "Zewail City",
+                               "major": "Computer Science", "graduation_year": datetime.now().year + 1})
+        submitted = self.post(apply, {"resume_id": 1}, follow_redirects=True)
+        self.assertRegex(submitted.request.path, r"^/applications/\d+/history$")
+        self.assertIn(b"Submitted", submitted.data)
+        history = submitted.request.path
+        self.login("owner@example.test")
+        self.post(history.replace("/history", "/status"), {"status": "Shortlisted"}, token_url="/dashboard")
+        self.login("candidate@example.test")
+        self.assertIn(b"Shortlisted", self.client.get(history).data)
+        self.assertIn(b"Shortlisted", self.client.get("/notifications").data)
 
 
 def cairo_input(delta: timedelta) -> str:
