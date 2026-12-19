@@ -9,6 +9,7 @@ from src.controllers.applicant_controller import bp as applicants
 from src.controllers.approval_controller import approval  
 from src.controllers.auth_controller import auth
 from src.controllers.base_controller import csrf_token, load_session
+from src.controllers.interview_schedule_controller import bp as interview_schedule
 from src.controllers.listing_report_controller import bp as listing_reports
 from src.controllers.moderation_controller import bp as moderation
 from src.controllers.notification_controller import bp as notifications
@@ -43,6 +44,7 @@ def create_app(config: dict | None = None) -> Flask:
     app.register_blueprint(listing_reports)
     app.register_blueprint(moderation)
     app.register_blueprint(applicants)
+    app.register_blueprint(interview_schedule)
     app.before_request(load_session)
     register_rabie_blueprints(app)
     app.jinja_env.globals["csrf_token"] = csrf_token

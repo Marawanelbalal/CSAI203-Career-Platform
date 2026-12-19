@@ -30,7 +30,10 @@
 
 <section class="portal-panel" aria-labelledby="application-title">
   <h2 id="application-title">Application</h2>
-  <p><a class="button" href="{{ url_for('applicants.resume', application_id=dossier.id) }}">Download resume ({{ dossier.snapshot_name }})</a></p>
+  <p class="actions">
+    <a class="button" href="{{ url_for('applicants.resume', application_id=dossier.id) }}">Download resume ({{ dossier.snapshot_name }})</a>
+    {% if dossier.status == 'Shortlisted' %}<a class="button button-secondary" href="{{ url_for('interview_schedule.schedule', application_id=dossier.id) }}">Schedule interview</a>{% endif %}
+  </p>
   <h3>Cover note</h3>
   <p class="preserve-lines">{{ dossier.cover_note or 'No cover note.' }}</p>
   <h3>Screening answers</h3>
