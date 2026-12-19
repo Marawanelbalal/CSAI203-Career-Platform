@@ -12,7 +12,12 @@ jobs:
         with:
           version: '0.11.29'
           python-version: '3.12'
-      - run: uv run --locked python -m unittest discover
+      - name: Run tests with coverage
+        run: uv run --locked python -m pytest --cov --cov-report=term
+      - name: Require 80% statement coverage in src/controllers
+        run: uv run --locked coverage report --include="src/controllers/*" --fail-under=80
+      - name: Require 80% statement coverage in src/repositories
+        run: uv run --locked coverage report --include="src/repositories/*" --fail-under=80
       - run: docker build -t career-portal .
       - name: Verify the image starts with a fresh database
         run: |

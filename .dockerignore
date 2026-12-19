@@ -5,3 +5,5 @@
 **/.env
 **/.env.*
 instance/
+.coverage
+.pytest_cache/
